@@ -17,40 +17,32 @@ Then list `.cursor/rules/*.mdc` — the archetype rules present tell you which s
 
 Launch an Explore agent (thoroughness: "very thorough") with this prompt:
 
-> Explore this repository and report back a structured summary for writing an AGENTS.md file. I need:
+> Explore this repository and report back a structured summary for writing an AGENTS.md file. Do not assume Node.js, a particular framework, or a particular task runner. Use only commands and conventions evidenced by this repository.
 >
-> **Build & Scripts:**
-> - Read `package.json` scripts (and `nx.json` targets if present) — list every available command (dev, build, test, lint, format, e2e, etc.)
-> - Note the package manager (pnpm, yarn, npm) and version constraints. The lockfile is the source of truth (`pnpm-lock.yaml`, `yarn.lock`).
+> **Repository-owned commands:**
+> - Read `AGENTS.md`, `README*`, contributor docs, and CI configuration (`.github/workflows/`, `.buildkite/`, `.gitlab-ci.yml`, or the repo's actual CI files). Record exact install, build, test, lint, type-check, run, and deploy commands where configured.
+> - Prefer verified commands in an existing `.cursor/env-recipe.md`. Never invent a missing command; report it as not configured.
 >
-> **Project Structure:**
-> - Map the workspace layout (apps/, packages/, libs/) and the top 3 levels of source
-> - Identify the organizational pattern (Nx project boundaries, feature-based, layer-based)
+> **Native manifests and toolchains:**
+> - Inspect only the manifests that exist: `package.json` + lockfile and `nx.json`/`project.json`; `pyproject.toml`/`requirements*.txt`; `go.mod`; `pom.xml` or `build.gradle`/`build.gradle.kts`; `Cargo.toml`; and other native build files such as `Makefile` or `justfile`.
+> - Identify language/runtime versions from version files, manifests, and CI. Identify the dependency manager from lockfiles rather than preference.
 >
-> **Dependencies & Patterns:**
-> - State management: grep for zustand, jotai, redux, apollo client cache, react-query/tanstack in src/
-> - Styling: grep for styled-components, MUI (`@mui/*`), tailwind, css modules, emotion in src/
-> - API layer: GraphQL (Apollo), REST clients, codegen (`@graphql-codegen`)
-> - Backend: NestJS modules/resolvers/services, Apollo Federation subgraphs, Lambda handlers
-> - Testing: jest, vitest, playwright, playwright-bdd, cucumber, react-testing-library configs and example test files
-> - i18n: react-i18next / i18next setup and locale files
+> **Project structure:**
+> - Map the meaningful source, test, infrastructure, and configuration directories and their ownership boundaries.
+> - Identify monorepo/workspace configuration, path aliases, shared libraries, and rebuild/fan-out conventions when present.
 >
-> **Config Files:**
-> - Check for: tsconfig*.json, nx.json, project.json, vite/webpack config, .eslintrc.*, jest/vitest config, playwright.config.*, .storybook/, codegen.* , docker-compose.*, CI config (.gitlab-ci.yml, .github/workflows/)
+> **Stack-specific patterns (only where evidence exists):**
+> - Frontend: state management, styling, routing, API clients, and the repo's actual component conventions.
+> - Backend: application entry points, modules/resolvers/services, API schema ownership, workers, and data stores.
+> - GraphQL: identify code-first or SDL-first development, schema/codegen commands, and federation only when configured.
+> - AWS: inspect `cdk.json`, CDK app entry points, Serverless/SAM config, Lambda handlers, and deployment workflows when present.
+> - Testing: discover configured runners, coverage/integration/e2e layers, test naming, and representative test files.
 >
-> **Delivery & Operations:**
-> - Feature flags: grep for flag SDKs (Optimizely, LaunchDarkly, Unleash, Split) and flag config files; note the tool and the key naming convention visible in code
-> - Deploy/CI: read `.buildkite/` (pipeline files, step names) and any other CI config; list pipeline names and which steps look like nonProd/prod deploys
-> - Sanity/smoke: find the script or tag conventions used for post-deploy checks (package.json scripts, test tags)
-> - (e2e repos) registry aliases: list the `registry:*` / codegen scripts and the page-helper names (e.g. the pwHelper/BasePage equivalents)
-> - (backend repos) shared libraries: which libs fan out to multiple apps, and any rebuild-trigger convention when they change
+> **Delivery and environment:**
+> - Record feature-flag tooling, environment setup, required local services, deployment stages, and post-deploy checks only when evidenced.
+> - Read environment variable names and documentation without printing secret values.
 >
-> **Other:**
-> - Read README.md if it exists
-> - Note any monorepo/workspace configuration and the path alias scheme (`@org/*`)
-> - Note environment setup requirements (env vars, local services)
->
-> Return a structured report with all findings. Include actual values, not descriptions — real script names, real folder paths, real dependency versions.
+> Return a structured report with actual values, real script names, real folder paths, and file evidence. Mark unknown or unconfigured items explicitly instead of guessing.
 
 ## Step 3: Check MCP setup
 
@@ -58,14 +50,14 @@ If `.cursor/mcp.json` exists, review its server entries and note any that the re
 
 ## Step 3b: Check a11y test tooling (frontend archetypes only)
 
-If the repo is React and `jest-axe` (or `vitest-axe` / `@axe-core/react`) is not in devDependencies, tell the user: without it, the kit's a11y assertions in `/ko-verify` and `/ko-ds-component` can never run automatically. Recommend: `pnpm add -D jest-axe @types/jest-axe` (or the vitest equivalent). Don't install it yourself — surface it as a one-line recommendation.
+If the repo is React and `jest-axe` (or `vitest-axe` / `@axe-core/react`) is not in devDependencies, tell the user: without it, the kit's a11y assertions in `/ko-verify` and `/ko-ds-component` can never run automatically. Recommend adding the appropriate axe integration with the repo's declared package manager. Don't install it yourself — surface it as a one-line recommendation.
 
 ## Step 3c: Ask the user for the non-derivables (one batched round)
 
 Some Delivery facts can't be read from the repo. Ask **once**, in a single batched round, only for what the Explore report didn't settle:
 
 - Which sibling repos make up this product family, and their local checkout paths?
-- Which Buildkite pipeline(s) deploy this repo, and what are the nonProd / prod step or environment names?
+- Which CI/CD pipelines deploy this repo, and what are the nonProd / prod stage or environment names (for example Buildkite pipelines or GitHub Actions workflows)?
 - Which dashboards/monitors do you watch after a deploy?
 
 Anything left unanswered is written into `AGENTS.md` as `UNKNOWN — fill me` — **never guessed**.

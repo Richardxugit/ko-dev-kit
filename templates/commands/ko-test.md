@@ -1,97 +1,59 @@
 ---
 name: ko-test
-description: Generate tests appropriate to context (Jest/Vitest + RTL, NestJS + Supertest, or Playwright) — reuse-first against the repo's existing test infrastructure
-args: "[file path or component name]"
-skills-optional: [ts-react-patterns, nestjs-patterns]
+description: Generate or repair tests using the repo's existing test framework and conventions
 ---
 
-# Test Generation
+# Generate / Repair Tests
 
-Generate tests for the specified file or component, using the appropriate framework based on context.
+Create or update tests for a file, module, changed behavior, or reported failure. Match the repository instead of imposing a preferred language or framework.
 
-Invoke **`superpowers:test-driven-development`** — it enforces red-green-refactor: write a failing test first, implement just enough to pass, then refactor. If it is not installed, install superpowers first; the steps below are orchestration only (stack detection, reuse-first planning) without the TDD discipline.
+## Step 1: Establish Repository Context
 
-## Step 0: Detect the stack and REUSE existing test infrastructure
+1. Locate the target and read its implementation plus nearby callers.
+2. Read `AGENTS.md`, applicable `.cursor/rules/*.mdc`, native build/test configuration, and the closest existing tests.
+3. Identify the repo's existing test framework, test naming/location conventions, assertion style, test utilities, and exact commands from `package.json`, `pyproject.toml`, `go.mod`, `pom.xml`, `build.gradle`, `Cargo.toml`, CI configuration, or other native files that exist.
+4. If no test runner is configured, report that gap and ask before introducing one. Never invent a test command or claim an unrun test passed.
 
-Before writing anything:
+## Step 2: Match the Existing Test Layers
 
-1. **Detect the archetype** from `.cursor/rules/` (which archetype `.mdc` is installed) and the repo's test config (jest vs vitest, playwright-bdd) — never assume the framework; match what the repo runs.
-2. **Search the existing test infrastructure** — the repo almost certainly already has:
-   - a custom `render` wrapper (theme/provider-aware, e.g. a shared test-utils package) — **use it, never raw `render`, when one exists**
-   - factories/fixtures/builders for domain objects
-   - custom matchers, mock servers (MSW/WireMock), shared mocks
-   - 2-3 sibling test files for the same kind of unit — read them as the style anchor
-3. **Propose the plan** as `behavior → [REUSE <helper>] / [NEW]` lines. When the plan creates new helpers or more than one file, **stop and wait** for confirmation; a single test file reusing existing helpers can proceed directly.
+Use the nearest peer tests and changed behavior to choose the appropriate level: unit, integration, contract, UI interaction, API, infrastructure, or end-to-end. Not every repository has every layer.
 
-## Framework patterns
+- Mirror existing file placement and naming. Classify each helper or harness as **[REUSE]** an existing one, **[ADAPT]** a peer pattern, or **[NEW]** only when neither fits; reuse is the default.
+- Follow the project's established isolation style. Mock only out-of-process boundaries such as HTTP services, databases, queues, and cloud APIs; do not mock the unit under test or internal modules merely to force a result.
+- For bug fixes, reproduce the reported behavior in a regression test before changing implementation code.
 
-- `.tsx` / `.ts` in a React/Nx project → **Jest or Vitest + React Testing Library** (match the repo).
-- `.ts` in a NestJS project → **Jest unit test** for services (mocked providers); **Supertest** for resolvers/controllers (HTTP/GraphQL e2e).
-- User specifies "e2e", or a `.feature` file → hand off to **`/ko-e2e-test`** when installed (it is reuse-first against the step registry); otherwise Playwright per the repo's conventions.
+## Step 3: Write a Failing Test First
 
-### React (Jest/Vitest + React Testing Library)
+Cover the requested behavior and relevant edge/error paths. Run the narrowest configured test command and confirm the new test fails for the expected reason before implementing or repairing production code.
 
-```tsx
-import { render, screen } from './test-utils'; // ← the repo's wrapper when one exists
-import userEvent from '@testing-library/user-event';
-import { axe, toHaveNoViolations } from 'jest-axe'; // or vitest-axe
+If the test already passes, investigate whether it actually exercises the behavior; do not manufacture a failure or weaken the assertion.
 
-expect.extend(toHaveNoViolations);
+## Step 4: Implement Focused Tests
 
-describe('ComponentName', () => {
-  it('renders correctly', () => {
-    render(<ComponentName />);
-    expect(screen.getByText('Expected text')).toBeInTheDocument();
-  });
+Tests must be deterministic, isolated, and meaningful:
 
-  it('handles user interaction', async () => {
-    const user = userEvent.setup();
-    render(<ComponentName />);
-    await user.click(screen.getByRole('button', { name: 'Action' }));
-    expect(screen.getByText('Result')).toBeInTheDocument();
-  });
+- Arrange real inputs and observable outputs; avoid assertions on private implementation details.
+- Cover success, boundary, and error behavior that the requirement or implementation exposes.
+- Use existing async, time, randomness, and environment helpers so tests do not depend on wall-clock timing, ordering, network access, or shared state.
+- For UI changes, follow existing interaction and accessibility test conventions when configured.
+- For API/schema/infrastructure changes, use the repository's contract, snapshot, synthesis, or integration tests only where those mechanisms already exist or the task explicitly adds them.
 
-  it('has no accessibility violations', async () => {
-    const { container } = render(<ComponentName />);
-    expect(await axe(container)).toHaveNoViolations();
-  });
-});
-```
+## Step 5: Run and Iterate
 
-### NestJS (Jest unit + Supertest e2e)
+1. Run the focused test with the repository's exact command.
+2. Fix the production code or the test according to the observed failure; never reverse-engineer a value just to make an assertion green.
+3. Run the relevant package/module suite and then the configured affected or full suite required by the change.
+4. Report actual pass/fail counts and any pre-existing failures separately. Do not stop at an unexecuted dry run.
 
-```ts
-describe('FeatureService', () => {
-  let service: FeatureService;
-  const repo = { findOne: jest.fn(), save: jest.fn() };
+## Step 6: Run Applicable Static Gates
 
-  beforeEach(async () => {
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        FeatureService,
-        { provide: getRepositoryToken(FeatureEntity), useValue: repo },
-      ],
-    }).compile();
-    service = moduleRef.get(FeatureService);
-  });
+Run the repo-configured lint, formatting check, type check, build, schema validation, or infrastructure synthesis commands affected by the test changes. Mark unconfigured gates `N/A`; do not substitute tools from another stack.
 
-  it('returns the feature', async () => {
-    repo.findOne.mockResolvedValue({ id: '1' });
-    await expect(service.getFeature('1')).resolves.toEqual({ id: '1' });
-  });
-});
-```
+## Report
 
-For resolvers/controllers, prefer a Supertest e2e test that boots a `TestingModule`, executes a GraphQL query/mutation (or HTTP request), and asserts on the response shape.
+- Test files created or updated and the behaviors covered.
+- Exact commands run and their real results.
+- Regression evidence for bug fixes: failing before, passing after.
+- Remaining unconfigured or unrun checks, explicitly marked rather than presented as passes.
 
-## Instructions
-
-1. Read the source file to understand its behavior — inputs, outputs, branches, error paths.
-2. Identify the key behaviors to test (happy path, error cases, edge cases). Test behavior, not implementation.
-3. Write tests per the Step 0 plan, matching the repo's existing file naming and co-location convention and the sibling tests' style.
-4. Include an accessibility check (axe) for React components; query **by role/label**, not test id.
-5. Keep tests deterministic — no real network, no shared state, no time/order dependence. Use realistic data.
-6. Run the tests to verify they pass (and fail when the behavior is broken) — report the real command output, never assumed results.
-7. Hand off: suggest `/ko-verify` to run the full gate suite over the change.
-
-Follow `.cursor/rules/` and load the matching stack skill if one applies.
+Continue with `/ko-verify` before review, then `/ko-review` on the complete diff. `/ko-pr-creation` handles the final preview → commit → push → GitHub PR flow.

@@ -1,6 +1,6 @@
 ---
 name: ko-feature
-description: Start a new feature with archetype-aware context, then hand off to superpowers brainstorming
+description: Start a feature with repository-aware context, then hand off to superpowers brainstorming
 agents: [repo-explorer]
 ---
 
@@ -50,13 +50,13 @@ Before any design work, check for leftovers from prior attempts at this feature:
 
 If anything is found, list it and ask: resume, delete, or ignore. Never design on top of a dirty starting state.
 
-## Step 1: Detect Archetype
+## Step 1: Detect Repository Context
 
-List `.cursor/rules/`: `fe-nx.mdc` → Nx monorepo · `nestjs-graphql.mdc` → NestJS + Apollo GraphQL · `e2e-playwright.mdc` → Playwright BDD (if installed — ko-qa-kit) · `design-system.mdc` → Storybook + MUI library.
+List `.cursor/rules/` for installed stack packs and read `AGENTS.md`. No archetype rule is required: without a pack, use AGENTS.md, native manifests, CI, and source conventions instead of assuming a stack.
 
 ## Step 2: Load Context
 
-Review: the archetype rule in `.cursor/rules/`, `AGENTS.md` for project conventions, and `git log --oneline -10` for current work context.
+Review installed stack rules (if any), `AGENTS.md` for project conventions, and `git log --oneline -10` for current work context.
 
 ## Step 2b: Check Codebase Conventions
 
@@ -81,7 +81,7 @@ If `.cursor/knowledge-base/` exists and contains `.md` files: list them, pick th
 
 ## Step 3: Summarize Context
 
-Tell the user: artifacts and design constraints (Step 0); archetype and key conventions; Step 2b conventions summary; KB context (Step 2c); available agents (`.cursor/agents/`).
+Tell the user: artifacts and design constraints (Step 0); installed stack packs (if any) and key conventions; Step 2b conventions summary; KB context (Step 2c); available agents (`.cursor/agents/`).
 
 **Profile by evidence, not flag:** auto-select fast/standard per `.cursor/skills/workflow-refs/references/feature-profile-selection.md`; announce pick + reason. Explicit flags always win.
 
@@ -120,6 +120,5 @@ The user invokes `/ko-feature` once; everything else chains automatically. **`/k
 
 ## Dependency Version Check
 
-During plan writing, before writing code that uses project dependencies, check installed versions
-(`package.json`) and use the project's actual API, not the latest — common-mismatch list in
+During plan writing, before writing code that uses project dependencies, check the repo's native manifests and lockfiles (`package.json` for Node) and use the project's actual API, not the latest — common-mismatch list in
 `.cursor/skills/workflow-refs/references/feature-dependency-versions.md`.

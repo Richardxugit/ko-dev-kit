@@ -104,14 +104,14 @@ export async function scaffoldProject(projectDir, archetype, templateDir, resour
     created, updated, skipped
   );
 
-  if (targets.length === 1) {
+  if (targets.length <= 1) {
     await copyIfNotExists(
-      path.join(templateDir, 'project-context', `${targets[0]}.md`),
+      path.join(templateDir, 'project-context', `${targets[0] ?? 'universal'}.md`),
       path.join(projectDir, 'AGENTS.md'),
       'AGENTS.md',
       created, skipped
     );
-  } else if (targets.length > 1) {
+  } else {
     // Multi-archetype: no single template can describe the repo, and pre-filled
     // archetype content would be wrong. Write a minimal skeleton instead —
     // /ko-onboard explores the real repo and generates the actual AGENTS.md.

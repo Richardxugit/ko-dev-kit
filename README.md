@@ -43,9 +43,9 @@ cd ko-dev-kit && pnpm install && pnpm link --global
 Run inside a repo:
 
 ```bash
-ko-dev-kit init                              # detect archetype, scaffold .cursor/ + AGENTS.md, prune mismatches
-ko-dev-kit init --archetype nestjs-graphql    # non-interactive (CI/scripts)
-ko-dev-kit init --archetype nestjs-graphql,fe-nx # multi-archetype monorepo
+ko-dev-kit init                              # auto-detect every matching stack pack; no prompts
+ko-dev-kit init --archetype nestjs-graphql    # explicit override for CI/scripts
+ko-dev-kit init --archetype nestjs-graphql,fe-nx # explicit multi-pack override
 ko-dev-kit prune                              # remove resources that don't match the archetype
 ko-dev-kit install <type> <name> [-g]         # install one resource (skill|agent|command|rule|hook)
 ko-dev-kit uninstall <type> <name> [-g]       # remove one installed resource (kept if another kit still needs it)
@@ -53,6 +53,8 @@ ko-dev-kit list                               # list available resources
 ko-dev-kit export <command-name> [-o dir] [--plugin]   # export a command + dependencies as a portable bundle
 ko-dev-kit export-plugin [-n name] [-c cmd,cmd] [-d desc]   # mint a custom Cursor plugin from chosen commands
 ```
+
+Default `init` is non-interactive: it installs the union of all detected stack packs and never asks you to choose a technology. If none matches, it still installs the universal AI-DLC core and a generic `AGENTS.md`; stack-specific rules, scaffolds, and MCP presets are omitted. `--archetype` is an explicit override, not part of the normal workflow.
 
 `init` records what it installed in `.cursor/.ko-dev-kit-manifest.json` (kit version, archetype,
 file hashes). Re-running `init` uses it to remove files an older kit version shipped that the
@@ -67,16 +69,16 @@ Then open the repo in **Cursor**. After scaffolding, run `/ko-onboard` in Cursor
 ```bash
 cd ~/repos/ko-services
 ko-dev-kit init
-# → Detected: nestjs-graphql
-# → Created 20 files, skipped 0 (first run)
+# → Detected: nestjs-graphql (from package.json + nest-cli.json)
+# → Created the universal AI-DLC core + NestJS/GraphQL/AWS pack
 # → Open in Cursor, run /ko-onboard
 ```
 
 ### Manual install (add individual resources)
 
 ```bash
-# Add a command that wasn't auto-installed (e.g. ko-feature in a design-system repo)
-ko-dev-kit install command ko-feature
+# Add an on-demand command that isn't auto-installed
+ko-dev-kit install command ko-release-verify
 
 # Add a skill to any repo
 ko-dev-kit install skill nx-monorepo
@@ -151,11 +153,11 @@ kit-managed files in place. Pass `--no-overwrite` to skip existing files entirel
 
 ## Resource matrix
 
-**Shared (`fe-nx`, `nestjs-graphql`, `design-system` — every archetype in this kit):**
+**Universal core (every repo, including repos with no detected stack pack):**
 - rule: `coding-standards.mdc` (always applied)
-- commands: `ko-onboard`, `ko-bugfix`, `ko-test`, `ko-review`, `ko-verify`, `ko-solution-design`
-- commands (all except design-system): `ko-feature`, `ko-spike`, `ko-implement`
+- commands: `ko-onboard`, `ko-feature`, `ko-spike`, `ko-implement`, `ko-bugfix`, `ko-test`, `ko-verify`, `ko-review`, `ko-fix-review`, `ko-pr-creation`, `ko-explain`, `ko-solution-design`
 - agents: `code-reviewer`, `review-specialist`
+- shared workflow references and repository-discovery guidance
 - hooks: `privacy-block`, `safety-guard` (+ `destructive-rules.json` policy), `grep-negative`, `context-usage`, `session-ledger`; settings: `cli.json` (`.cursor/mcp.json` is generated per archetype set — union of recommended servers)
 
 | Archetype | rule | skills | commands | agent |
@@ -192,10 +194,13 @@ bug pass on top — `/ko-review` reads its comments and dedupes against them.
 
 ## Commands reference
 
-### Shared commands (`fe-nx` / `nestjs-graphql` / `design-system`)
+### Universal core commands (every repository)
 | Command | Purpose |
 |---------|---------|
 | `/ko-onboard` | Explore repo, fill AGENTS.md placeholders with real values |
+| `/ko-feature [--fast] [--pair]` | End-to-end feature workflow (clarify → design → implement → verify); claims a matching unit of work. `--fast` trades depth for speed; `--pair` adds per-task human checkpoints |
+| `/ko-spike` | Timeboxed throwaway experiment → findings doc + go/no-go decision; never merges |
+| `/ko-implement` | Resume/execute a plan from `.cursor/specs/` with checkpoints; picks up in-progress unit stories |
 | `/ko-bugfix` | Systematic debugging (reproduce → locate → fix → verify) |
 | `/ko-test` | Generate appropriate tests for a target file |
 | `/ko-review [--team] [--guide]` | Review a change set — single pass by default; `--team` dispatches specialist reviewers (compliance, regression, simplicity, frontend, backend, tests) with a consolidated verdict; `--guide` walks you through the diff station by station with you holding the verdict |
@@ -204,13 +209,6 @@ bug pass on top — `/ko-review` reads its comments and dedupes against them.
 | `/ko-pr-creation` | Preview logical commits, push safely, and create a PR with generated title/body |
 | `/ko-explain` | Explain a feature/flow/API or a finished change (PR/branch/range) — visual chat answer with mermaid diagrams + file:line citations; target inferred from args or session context, asks when both are absent |
 | `/ko-solution-design <requirement>` | Evidence-grounded full-stack architecture with Reuse/Adapt/New analysis, Mermaid/AWS views, and large-design splitting. Initial run writes only a DRAFT. Explicit follow-ups: `revise <slug>` applies feedback in any session, `tickets <slug>` writes local Jira-ready Markdown, and `confluence <slug>` previews then publishes through Atlassian MCP |
-
-### Shared commands (`fe-nx` / `nestjs-graphql` only)
-| Command | Purpose |
-|---------|---------|
-| `/ko-feature [--fast] [--pair]` | End-to-end feature workflow (clarify → design → implement → verify); claims a matching unit of work. `--fast` trades depth for speed (auto-selected when scope is small and requirements are anchored — override with a flag); `--pair` runs execution as a step-by-step pair loop — the human approves each task and can take over anytime |
-| `/ko-spike` | Timeboxed throwaway experiment → findings doc + go/no-go decision; never merges |
-| `/ko-implement` | Resume/execute a plan from `.cursor/specs/` with checkpoints; picks up in-progress unit stories |
 
 ### Manual-install only (SDLC periphery — install when needed)
 | Command | Purpose | Install |
@@ -236,8 +234,6 @@ bug pass on top — `/ko-review` reads its comments and dedupes against them.
 | Command | Purpose |
 |---------|---------|
 | `/ko-ds-component` | Scaffold MUI v6 component with 6-file structure. Two profiles: standard (design ready) and discovery (brainstorm API first) |
-
-Note: design-system excludes `/ko-feature`, `/ko-spike`, `/ko-implement` — component work is self-contained via `/ko-ds-component`.
 
 ## Agent models
 

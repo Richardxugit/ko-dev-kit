@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Smoke test: run `ko-dev-kit init --archetype <x>` against minimal fixture repos
-// and assert the expected .cursor/ file set lands. Used by CI; also runnable locally:
+// Smoke test: run `ko-dev-kit init` against minimal fixture repos and assert
+// automatic detection plus the expected .cursor/ file set. Used by CI; also runnable locally:
 //   node scripts/smoke-init.mjs
 import { execFileSync } from 'child_process';
 import fs from 'fs-extra';
@@ -30,8 +30,8 @@ const FIXTURES = [
       'package.json': { dependencies: { '@mui/material': '^6.0.0' }, devDependencies: { '@storybook/react': '^10.0.0' } },
       '.storybook/main.ts': 'export default {};\n',
     },
-    expect: ['.cursor/rules/design-system.mdc', '.cursor/commands/ko-ds-component.md'],
-    reject: ['.cursor/commands/ko-feature.md', '.cursor/commands/ko-svc-lib.md'],
+    expect: ['.cursor/rules/design-system.mdc', '.cursor/commands/ko-ds-component.md', '.cursor/commands/ko-feature.md'],
+    reject: ['.cursor/commands/ko-svc-lib.md'],
   },
   {
     name: 'nextjs-app',
@@ -61,13 +61,43 @@ const FIXTURES = [
     expect: ['.cursor/rules/fe-nx.mdc', '.cursor/rules/nestjs-graphql.mdc', '.cursor/commands/ko-lib-package.md', '.cursor/commands/ko-svc-lib.md'],
     reject: ['.cursor/commands/ko-ds-component.md'],
   },
+  {
+    name: 'universal',
+    files: { 'pyproject.toml': '[project]\nname = "universal-fixture"\n' },
+    expect: ['AGENTS.md'],
+    reject: [
+      '.cursor/rules/fe-nx.mdc',
+      '.cursor/rules/nestjs-graphql.mdc',
+      '.cursor/commands/ko-lib-package.md',
+      '.cursor/commands/ko-svc-lib.md',
+      '.cursor/commands/ko-ds-component.md',
+    ],
+  },
 ];
 
 // Manual-tier commands must never be auto-installed, in any fixture.
 const MANUAL = ['ko-new-command', 'ko-knowledge-gen', 'ko-release-verify', 'ko-session-metrics'];
 
-// Auto-installed for every archetype, in every fixture.
-const ALWAYS = ['.cursor/commands/ko-pr-creation.md', '.cursor/commands/ko-solution-design.md', '.cursor/agents/repo-explorer.md', '.cursor/skills/workflow-refs/SKILL.md', '.cursor/skills/workflow-refs/references/verify-baseline.md', '.cursor/skills/workflow-refs/references/solution-design-workflow.md', '.cursor/skills/workflow-refs/references/solution-design-output.md', '.cursor/skills/workflow-refs/references/solution-design-followups.md', '.cursor/skills/workflow-refs/references/aws-architecture-diagram.md', '.cursor/skills/session-metrics/scripts/report.mjs'];
+// The complete AI-DLC core is automatic for every repository, with or without a stack pack.
+const ALWAYS = [
+  '.cursor/commands/ko-feature.md',
+  '.cursor/commands/ko-spike.md',
+  '.cursor/commands/ko-implement.md',
+  '.cursor/commands/ko-bugfix.md',
+  '.cursor/commands/ko-test.md',
+  '.cursor/commands/ko-verify.md',
+  '.cursor/commands/ko-review.md',
+  '.cursor/commands/ko-pr-creation.md',
+  '.cursor/commands/ko-solution-design.md',
+  '.cursor/agents/repo-explorer.md',
+  '.cursor/skills/workflow-refs/SKILL.md',
+  '.cursor/skills/workflow-refs/references/verify-baseline.md',
+  '.cursor/skills/workflow-refs/references/solution-design-workflow.md',
+  '.cursor/skills/workflow-refs/references/solution-design-output.md',
+  '.cursor/skills/workflow-refs/references/solution-design-followups.md',
+  '.cursor/skills/workflow-refs/references/aws-architecture-diagram.md',
+  '.cursor/skills/session-metrics/scripts/report.mjs',
+];
 
 let failures = 0;
 for (const fixture of FIXTURES) {
@@ -79,7 +109,11 @@ for (const fixture of FIXTURES) {
       if (typeof content === 'string') await fs.writeFile(abs, content);
       else await fs.writeJson(abs, content);
     }
-    execFileSync('node', [cli, 'init', '--archetype', fixture.name], { cwd: dir, stdio: 'pipe' });
+    const output = execFileSync('node', [cli, 'init'], { cwd: dir, encoding: 'utf-8' });
+    if (/Select project archetypes|Cancelled|Use .*archetype/i.test(output)) {
+      failures++;
+      console.error(`  ✗ ${fixture.name}: init prompted or cancelled instead of completing automatically`);
+    }
     for (const rel of [...fixture.expect, ...ALWAYS, ...fixture.reject.map(r => `!${r}`), ...MANUAL.map(m => `!.cursor/commands/${m}.md`)]) {
       const negated = rel.startsWith('!');
       const target = negated ? rel.slice(1) : rel;
@@ -96,6 +130,13 @@ for (const fixture of FIXTURES) {
     if (!ledgerWired) {
       failures++;
       console.error(`  ✗ ${fixture.name}: beforeSubmitPrompt is not wired to .cursor/hooks/session-ledger.cjs`);
+    }
+    if (fixture.name === 'universal') {
+      const mcp = await fs.readJson(path.join(dir, '.cursor/mcp.json'));
+      if (Object.keys(mcp.mcpServers ?? {}).length !== 0) {
+        failures++;
+        console.error('  ✗ universal: stack-specific MCP servers were installed');
+      }
     }
     console.log(`  ✓ ${fixture.name}`);
   } finally {

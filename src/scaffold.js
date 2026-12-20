@@ -25,10 +25,6 @@ export const ARCHETYPE_RESOURCES = {
     'ko-svc-lambda': ['nestjs-graphql'],
     'ko-svc-nest-app': ['nestjs-graphql'],
     'ko-svc-lib': ['nestjs-graphql'],
-    // Excluded from design-system too (overkill for component-focused workflow):
-    'ko-feature': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app'],
-    'ko-spike': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app'],
-    'ko-implement': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app'],
   },
   skills: {
     'nx-monorepo': ['fe-nx'],

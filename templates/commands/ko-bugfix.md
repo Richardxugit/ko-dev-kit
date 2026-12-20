@@ -1,6 +1,6 @@
 ---
 name: ko-bugfix
-description: Start a structured bug fix with git archaeology, archetype-aware context, then hand off to superpowers debugging
+description: Start a structured bug fix with git archaeology, repository-aware context, and systematic debugging
 agents: [code-reviewer]
 ---
 
@@ -8,19 +8,15 @@ agents: [code-reviewer]
 
 ## Prerequisites
 
-This command requires the **superpowers** skills for the debugging methodology. If `superpowers:systematic-debugging` is not available, install it via the [superpowers repo](https://github.com/obra/superpowers) first — the inline steps below are orchestration only (git archaeology, archetype context, regression-test handoff) and degrade to a summary without the methodology skills. Per the Bug fixes rules: no fix without a stated root cause.
+Use the **superpowers** debugging skills when available. When superpowers is unavailable, follow the inline reproduce → isolate → hypothesis → evidence fallback below; external skills are enhancements, not installation prerequisites. Per the Bug fixes rules: no fix without a stated root cause.
 
 You are fixing a bug in this project. Follow these steps:
 
-## Step 1: Detect Archetype & Load Context
+## Step 1: Detect Repository Context
 
-List `.cursor/rules/` to identify the archetype:
-- `fe-nx.mdc` → Frontend Nx monorepo
-- `nestjs-graphql.mdc` → NestJS + Apollo GraphQL
-- `e2e-playwright.mdc` → Playwright BDD e2e tests (if installed — shipped by ko-qa-kit, not this kit)
-- `design-system.mdc` → Storybook + MUI component library
+List `.cursor/rules/` and read `AGENTS.md` for installed stack packs and project conventions. No archetype rule is required: without a pack, use native manifests, CI, existing tests, and surrounding code to establish context.
 
-Load the archetype rules, `AGENTS.md`, and testing setup.
+Load the applicable rules, `AGENTS.md`, and testing setup.
 
 If `.cursor/knowledge-base/` exists, list the docs and read the 1-3 most relevant for the affected area.
 

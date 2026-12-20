@@ -1,7 +1,6 @@
-# ko-verify reference: per-archetype test-coverage checks
+# ko-verify reference: repository-specific test-coverage checks
 
-Loaded by `/ko-verify` Step 3. "Appropriate tests" depends on the archetype — use the matching
-table below. Discover the test runner from `package.json` `scripts.test` or the Nx target.
+Loaded by `/ko-verify` Step 3. Use the matching installed-pack table below, or the universal fallback when no table applies. Discover the test runner and commands from the capability matrix and native repository configuration; never require `package.json` or Nx.
 
 ## nestjs-graphql
 
@@ -39,6 +38,16 @@ Run `pnpm nx affected -t test` (or the test script) and report results.
 |-----------|--------------|--------------|
 | **Scenario coverage** | New/changed flows have `.feature` + step defs (or specs) | Check for matching `.feature`/spec files |
 | **Run result** | The relevant scenarios pass | Run the targeted Playwright/BDD command; capture trace on failure |
+
+## Universal / other repositories
+
+| Test Type | What to Check | How to Check |
+|-----------|--------------|--------------|
+| Behavior tests | Changed behavior has tests using the nearest existing naming, placement, and assertion conventions | Compare changed source with peer tests and inspect the configured test reports |
+| Error and boundary paths | Relevant failure and edge behavior is covered | Read the new tests and confirm they exercise observable behavior, not implementation details |
+| Integration / contract / e2e | Cover the changed boundary when that layer is already configured | Run only the applicable repo-owned layer; mark all others N/A |
+
+Run the repo-configured native test command and report actual results. If no test runner is configured, report `N/A — not configured` under Repo Health rather than inventing one. Note tests that passed on the base but now fail as regressions.
 
 ## Report format for test coverage
 

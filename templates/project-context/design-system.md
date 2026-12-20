@@ -101,6 +101,9 @@ Installed by ko-dev-kit. Core loop:
 
 | Command | Purpose |
 |---------|---------|
+| `/ko-feature <name>` | New feature → brainstorm → spec → plan → implement → verify |
+| `/ko-spike <question>` | Timeboxed throwaway experiment → findings + go/no-go (never merges) |
+| `/ko-implement [plan]` | Resume/execute a plan from `.cursor/specs/` |
 | `/ko-bugfix <desc>` | Systematic debugging → root-cause fix → regression test → verify |
 | `/ko-test <target>` | Generate tests appropriate to the file/stack |
 | `/ko-review [--team]` | Review the diff; `--team` = multi-specialist pass with verdict |

@@ -215,4 +215,21 @@ describe('scaffoldProject', () => {
     const install = await installResource(tmpDir, 'command', 'ko-release-verify', templateDir);
     expect(install.created).toContain('.cursor/commands/ko-release-verify.md');
   });
+
+  it.each([[], ['design-system']])('installs the complete AI-DLC core for targets: %j', async (targets) => {
+    await scaffoldProject(tmpDir, targets, templateDir);
+    for (const command of ['ko-feature', 'ko-spike', 'ko-implement', 'ko-bugfix', 'ko-test', 'ko-verify', 'ko-review', 'ko-pr-creation']) {
+      expect(await fs.pathExists(path.join(tmpDir, '.cursor/commands', `${command}.md`)), command).toBe(true);
+    }
+  });
+
+  it('writes a universal AGENTS.md when no stack pack is detected', async () => {
+    await scaffoldProject(tmpDir, [], templateDir);
+    const agents = await fs.readFile(path.join(tmpDir, 'AGENTS.md'), 'utf-8');
+    expect(agents).toContain('Universal project');
+    expect(agents).toContain('/ko-feature');
+    expect(agents).toContain('/ko-spike');
+    expect(agents).toContain('/ko-pr-creation');
+    expect(agents).toContain('/ko-onboard');
+  });
 });

@@ -59,5 +59,5 @@ Read the `apollo-federation` and `nestjs-patterns` skills first. Follow `.cursor
      @Field() @Directive('@external') id: string;
    }
    ```
-8. Run `nest build <service-name>` to verify it compiles. Run `yarn test` for the new service tests.
-9. Run `npx rover subgraph check` to validate the schema composes correctly with the supergraph.
+8. Run `pnpm exec nest build <service-name>` to verify it compiles. Run `pnpm test --testPathPattern=apps/<service-name>` for the new service tests.
+9. Run the repository's configured Rover subgraph check command from CI or existing scripts to validate schema composition. If no check is configured, report that gap instead of inventing graph names or credentials.
