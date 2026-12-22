@@ -5,10 +5,10 @@ detects the repo's archetype and installs matching Cursor resources — slash co
 subagents, a rule, an `AGENTS.md`, a privacy hook, and MCP/CLI config — into the project's
 `.cursor/` (plus a root `AGENTS.md`).
 
-Covers five detectable engineering archetypes — `fe-nx`, `nestjs-graphql`, `design-system`, `nextjs-app`, `react-app` — plus a `common` fallback. Behavior — detection, manifest tracking, pruning, exports — is driven by the scaffolding engine at
+Covers five detectable engineering archetypes — `fe-nx`, `nestjs-graphql`, `design-system`, `nextjs-app`, `react-app` — plus a user-selectable `common` template. Behavior — detection, manifest tracking, pruning, exports — is driven by the scaffolding engine at
 `src/scaffold-core/`.
 
-Built for Kmart/Target AU monorepos but generic enough for any TypeScript project.
+Built for Kmart/Target AU monorepos; the common template also supports repositories using other languages and toolchains.
 
 ## Archetypes
 
@@ -19,7 +19,7 @@ Built for Kmart/Target AU monorepos but generic enough for any TypeScript projec
 | `design-system` | **Storybook 10 + MUI v6** multi-brand component library | `@mui/material` + a `@storybook/*` dependency **plus** a `.storybook/` dir |
 | `nextjs-app` | Standalone **Next.js** app | `next` dependency or `next.config.*` (not an Nx workspace) |
 | `react-app` | Standalone **React** app (Vite/CRA/SPA) | `react` dependency, no `next` / Nx / design-system signals |
-| `common` | Stack-neutral AI-DLC workflow and repository-discovery template | Fallback when no supported archetype or existing manifest matches; also available as an explicit override |
+| `common` | Stack-neutral AI-DLC workflow and repository-discovery template | Not auto-detected; available in the selection list and via explicit override |
 
 A repo can match **multiple archetypes** — an FE+BE monorepo with both `nx.json` and
 `nest-cli.json` gets `fe-nx` + `nestjs-graphql`; a React + Nest full-stack repo gets
@@ -43,9 +43,9 @@ cd ko-dev-kit && pnpm install && pnpm link --global
 Run inside a repo:
 
 ```bash
-ko-dev-kit init                              # auto-detect every matching stack pack; no prompts
-ko-dev-kit init --archetype nestjs-graphql    # explicit override for CI/scripts
-ko-dev-kit init --archetype nestjs-graphql,fe-nx # explicit multi-pack override
+ko-dev-kit init                              # detect archetype, scaffold .cursor/ + AGENTS.md, prune mismatches
+ko-dev-kit init --archetype nestjs-graphql    # non-interactive (CI/scripts)
+ko-dev-kit init --archetype nestjs-graphql,fe-nx # multi-archetype monorepo
 ko-dev-kit prune                              # remove resources that don't match the archetype
 ko-dev-kit install <type> <name> [-g]         # install one resource (skill|agent|command|rule|hook)
 ko-dev-kit uninstall <type> <name> [-g]       # remove one installed resource (kept if another kit still needs it)
@@ -54,7 +54,9 @@ ko-dev-kit export <command-name> [-o dir] [--plugin]   # export a command + depe
 ko-dev-kit export-plugin [-n name] [-c cmd,cmd] [-d desc]   # mint a custom Cursor plugin from chosen commands
 ```
 
-Default `init` is non-interactive: it installs the union of all detected stack packs and never asks you to choose a technology. Recognized repositories keep the existing archetype resource gates; common is not layered onto them. If no archetype matches, `init` selects `common`, which installs the stack-neutral AI-DLC workflow, `common.mdc`, and a generic `AGENTS.md` while omitting stack-specific rules, scaffolds, and MCP presets. `--archetype` is an explicit override, not part of the normal workflow.
+`init` retains the existing interaction. Detected archetypes are shown for confirmation. If none is detected — or the detection is rejected — the selection list contains all five existing archetypes plus `common`. Nothing is auto-selected in this fallback list: choose the stack you intend to use, choose `common`, or submit no selection to cancel. This lets a new, empty repository select its future stack before any stack manifests exist.
+
+The common option uses stack-neutral command and verification templates under `templates/overlays/common/`. Existing archetypes continue to use the unchanged shared templates.
 
 `init` records what it installed in `.cursor/.ko-dev-kit-manifest.json` (kit version, archetype,
 file hashes). Re-running `init` uses it to remove files an older kit version shipped that the
@@ -69,16 +71,16 @@ Then open the repo in **Cursor**. After scaffolding, run `/ko-onboard` in Cursor
 ```bash
 cd ~/repos/ko-services
 ko-dev-kit init
-# → Detected: nestjs-graphql (from package.json + nest-cli.json)
-# → Created the existing NestJS/GraphQL/AWS archetype resources
+# → Detected: nestjs-graphql
+# → Created 20 files, skipped 0 (first run)
 # → Open in Cursor, run /ko-onboard
 ```
 
 ### Manual install (add individual resources)
 
 ```bash
-# Add an on-demand command that isn't auto-installed
-ko-dev-kit install command ko-release-verify
+# Add a command that wasn't auto-installed (e.g. ko-feature in a design-system repo)
+ko-dev-kit install command ko-feature
 
 # Add a skill to any repo
 ko-dev-kit install skill nx-monorepo
@@ -153,11 +155,11 @@ kit-managed files in place. Pass `--no-overwrite` to skip existing files entirel
 
 ## Resource matrix
 
-**Shared resources (existing archetypes and the common fallback):**
+**Shared (`fe-nx`, `nestjs-graphql`, `design-system` — every archetype in this kit):**
 - rule: `coding-standards.mdc` (always applied)
-- commands: `ko-onboard`, `ko-bugfix`, `ko-test`, `ko-verify`, `ko-review`, `ko-fix-review`, `ko-pr-creation`, `ko-explain`, `ko-solution-design`
+- commands: `ko-onboard`, `ko-bugfix`, `ko-test`, `ko-review`, `ko-verify`, `ko-solution-design`
+- commands (all except design-system): `ko-feature`, `ko-spike`, `ko-implement`
 - agents: `code-reviewer`, `review-specialist`
-- shared workflow references and repository-discovery guidance
 - hooks: `privacy-block`, `safety-guard` (+ `destructive-rules.json` policy), `grep-negative`, `context-usage`, `session-ledger`; settings: `cli.json` (`.cursor/mcp.json` is generated per archetype set — union of recommended servers)
 
 | Archetype | rule | skills | commands | agent |
@@ -167,9 +169,7 @@ kit-managed files in place. Pass `--no-overwrite` to skip existing files entirel
 | `design-system` | `design-system.mdc` | `storybook`, `mui-theming`, `component-api-design`, `multi-brand-theming`, `wcag-2.2-aa` | `ko-ds-component` | `design-system-engineer` |
 | `nextjs-app` | `nextjs-app.mdc` | `ts-react-patterns`, `nextjs-app-router`, `nextjs-pages-router`, `wcag-2.2-aa` | — | `frontend-developer` |
 | `react-app` | `react-app.mdc` | `ts-react-patterns`, `wcag-2.2-aa` | — | `frontend-developer` |
-| `common` | `common.mdc` | shared repository-discovery and workflow references | `ko-feature`, `ko-spike`, `ko-implement` | — |
-
-`ko-feature`, `ko-spike`, and `ko-implement` retain their existing archetype gates and are additionally available to `common`. They are not added to `design-system`.
+| `common` | `common.mdc` | shared workflow references with common-specific verification guidance | shared commands, including `ko-feature`, `ko-spike`, `ko-implement` | — |
 
 ## Lifecycle
 
@@ -197,15 +197,10 @@ bug pass on top — `/ko-review` reads its comments and dedupes against them.
 
 ## Commands reference
 
-### Shared workflow commands
-
-Availability follows the resource matrix above. The common fallback includes the complete lifecycle below; existing archetypes keep their established command sets.
+### Shared commands (`fe-nx` / `nestjs-graphql` / `design-system`)
 | Command | Purpose |
 |---------|---------|
 | `/ko-onboard` | Explore repo, fill AGENTS.md placeholders with real values |
-| `/ko-feature [--fast] [--pair]` | End-to-end feature workflow (clarify → design → implement → verify); claims a matching unit of work. `--fast` trades depth for speed; `--pair` adds per-task human checkpoints |
-| `/ko-spike` | Timeboxed throwaway experiment → findings doc + go/no-go decision; never merges |
-| `/ko-implement` | Resume/execute a plan from `.cursor/specs/` with checkpoints; picks up in-progress unit stories |
 | `/ko-bugfix` | Systematic debugging (reproduce → locate → fix → verify) |
 | `/ko-test` | Generate appropriate tests for a target file |
 | `/ko-review [--team] [--guide]` | Review a change set — single pass by default; `--team` dispatches specialist reviewers (compliance, regression, simplicity, frontend, backend, tests) with a consolidated verdict; `--guide` walks you through the diff station by station with you holding the verdict |
@@ -214,6 +209,13 @@ Availability follows the resource matrix above. The common fallback includes the
 | `/ko-pr-creation` | Preview logical commits, push safely, and create a PR with generated title/body |
 | `/ko-explain` | Explain a feature/flow/API or a finished change (PR/branch/range) — visual chat answer with mermaid diagrams + file:line citations; target inferred from args or session context, asks when both are absent |
 | `/ko-solution-design <requirement>` | Evidence-grounded full-stack architecture with Reuse/Adapt/New analysis, Mermaid/AWS views, and large-design splitting. Initial run writes only a DRAFT. Explicit follow-ups: `revise <slug>` applies feedback in any session, `tickets <slug>` writes local Jira-ready Markdown, and `confluence <slug>` previews then publishes through Atlassian MCP |
+
+### Shared commands (`fe-nx` / `nestjs-graphql` only)
+| Command | Purpose |
+|---------|---------|
+| `/ko-feature [--fast] [--pair]` | End-to-end feature workflow (clarify → design → implement → verify); claims a matching unit of work. `--fast` trades depth for speed (auto-selected when scope is small and requirements are anchored — override with a flag); `--pair` runs execution as a step-by-step pair loop — the human approves each task and can take over anytime |
+| `/ko-spike` | Timeboxed throwaway experiment → findings doc + go/no-go decision; never merges |
+| `/ko-implement` | Resume/execute a plan from `.cursor/specs/` with checkpoints; picks up in-progress unit stories |
 
 ### Manual-install only (SDLC periphery — install when needed)
 | Command | Purpose | Install |
@@ -239,6 +241,8 @@ Availability follows the resource matrix above. The common fallback includes the
 | Command | Purpose |
 |---------|---------|
 | `/ko-ds-component` | Scaffold MUI v6 component with 6-file structure. Two profiles: standard (design ready) and discovery (brainstorm API first) |
+
+Note: design-system excludes `/ko-feature`, `/ko-spike`, `/ko-implement` — component work is self-contained via `/ko-ds-component`.
 
 ## Agent models
 

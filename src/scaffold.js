@@ -3,7 +3,7 @@ import path from 'path';
 import * as engine from './scaffold-core/index.js';
 
 // A resource unlisted here is installed for every target. Keep the existing
-// archetype gates unchanged; common is an explicit fallback target, not a
+// archetype gates unchanged; common is a user-selected template option, not a
 // resource layer added to recognized repositories.
 export const ARCHETYPE_RESOURCES = {
   rules: {
@@ -54,13 +54,31 @@ export const MANUAL_INSTALL_COMMANDS = ['ko-new-command', 'ko-knowledge-gen', 'k
 
 export const getCommandEntries = (templateDir) => engine.getCommandEntries(templateDir);
 
+const templateOverlayFor = (archetype, templateDir) => {
+  const targets = archetype == null ? [] : [archetype].flat();
+  return targets.includes('common') ? path.join(templateDir, 'overlays', 'common') : null;
+};
+
 export const scaffoldProject = (projectDir, archetype, templateDir, options) =>
-  engine.scaffoldProject(projectDir, archetype, templateDir, ARCHETYPE_RESOURCES, { ...options, manualInstall: MANUAL_INSTALL_COMMANDS });
+  engine.scaffoldProject(projectDir, archetype, templateDir, ARCHETYPE_RESOURCES, {
+    ...options,
+    manualInstall: MANUAL_INSTALL_COMMANDS,
+    templateOverlayDir: templateOverlayFor(archetype, templateDir),
+  });
 
 export const pruneProject = (projectDir, archetype, templateDir) =>
   engine.pruneProject(projectDir, archetype, templateDir, ARCHETYPE_RESOURCES);
 
-export const { installResource, listAvailableResources, getMcpSuggestions } = engine;
+export const installResource = async (projectDir, type, name, templateDir, options = {}) => {
+  const manifest = await engine.readManifest(projectDir, MANIFEST_REL_PATH);
+  const archetypes = manifest?.archetypes ?? (manifest?.archetype ? [manifest.archetype] : []);
+  return engine.installResource(projectDir, type, name, templateDir, {
+    ...options,
+    templateOverlayDir: templateOverlayFor(archetypes, templateDir),
+  });
+};
+
+export const { listAvailableResources, getMcpSuggestions } = engine;
 
 export const uninstallResource = (projectDir, type, name, templateDir) =>
   engine.uninstallResource(projectDir, type, name, templateDir, MANIFEST_REL_PATH);

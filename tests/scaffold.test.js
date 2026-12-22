@@ -223,6 +223,39 @@ describe('scaffoldProject', () => {
     }
     expect(await fs.pathExists(path.join(tmpDir, '.cursor/rules/common.mdc'))).toBe(true);
     expect(await fs.readFile(path.join(tmpDir, 'AGENTS.md'), 'utf-8')).toContain('Common project');
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-bugfix.md'), 'utf-8')).toContain('Detect Repository Context');
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-feature.md'), 'utf-8')).toContain('Detect Repository Context');
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/skills/workflow-refs/references/verify-archetype-tests.md'), 'utf-8')).toContain('## Common / other repositories');
+    // Overlay misses fall back to the unchanged shared template.
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-review.md'), 'utf-8'))
+      .toBe(await fs.readFile(path.join(templateDir, 'commands/ko-review.md'), 'utf-8'));
+  });
+
+  it('keeps existing archetype workflow content on main while common uses its own templates', async () => {
+    await scaffoldProject(tmpDir, ['nestjs-graphql'], templateDir);
+    const bugfix = await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-bugfix.md'), 'utf-8');
+    const feature = await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-feature.md'), 'utf-8');
+    const verifyRef = await fs.readFile(path.join(tmpDir, '.cursor/skills/workflow-refs/references/verify-archetype-tests.md'), 'utf-8');
+    expect(bugfix).toContain('## Step 1: Detect Archetype & Load Context');
+    expect(bugfix).not.toContain('Detect Repository Context');
+    expect(feature).toContain('## Step 1: Detect Archetype');
+    expect(feature).not.toContain('Detect Repository Context');
+    expect(verifyRef).not.toContain('## Common / other repositories');
+  });
+
+  it('uses the common overlay when reinstalling a command for a common project', async () => {
+    const { installResource } = await import('../src/scaffold.js');
+    const result = await scaffoldProject(tmpDir, ['common'], templateDir);
+    await writeManifest(tmpDir, MANIFEST, { kitVersion: '0.1.0', archetypes: ['common'], files: result.owned });
+    const commandPath = path.join(tmpDir, '.cursor/commands/ko-bugfix.md');
+    await fs.remove(commandPath);
+
+    await installResource(tmpDir, 'command', 'ko-bugfix', templateDir);
+    expect(await fs.readFile(commandPath, 'utf-8')).toContain('Detect Repository Context');
+
+    await installResource(tmpDir, 'skill', 'workflow-refs', templateDir);
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/skills/workflow-refs/references/verify-archetype-tests.md'), 'utf-8'))
+      .toContain('## Common / other repositories');
   });
 
   it('keeps design-system on the existing main command set', async () => {

@@ -18,7 +18,7 @@ export const ARCHETYPE_LABELS = {
   'design-system': 'Design System (Storybook + Material UI)',
   'nextjs-app': 'Standalone Next.js App',
   'react-app': 'Standalone React App (Vite/CRA/SPA)',
-  common: 'Common (no supported archetype detected)',
+  common: 'Common (stack-neutral workflow for any repository)',
 };
 
 const describeArchetypes = (archetypes) =>
@@ -51,10 +51,26 @@ export async function runInit(projectDir, options = {}) {
       for (const a of archetypes) {
         if (reasons[a]) console.log(chalk.dim(`    ${a}: ${reasons[a].join(', ')}`));
       }
-    } else {
-      archetypes = ['common'];
-      console.log(chalk.dim('  No supported archetype detected — using the common template.'));
+      console.log();
+      const { confirmed } = await prompts({
+        type: 'confirm', name: 'confirmed',
+        message: `Use ${describeArchetypes(archetypes)}?`, initial: true,
+      });
+      if (!confirmed) archetypes = [];
     }
+    if (archetypes.length === 0) {
+      const { selected } = await prompts({
+        type: 'multiselect', name: 'selected',
+        message: 'Select project archetypes (space to select — pick all that apply):',
+        choices: Object.entries(ARCHETYPE_LABELS).map(([value, title]) => ({ title, value })),
+      });
+      archetypes = selected ?? [];
+    }
+  }
+
+  if (archetypes.length === 0) {
+    console.log(chalk.yellow('Cancelled.'));
+    return;
   }
 
   console.log(chalk.dim('\nScaffolding files...'));

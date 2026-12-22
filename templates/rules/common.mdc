@@ -1,5 +1,5 @@
 ---
-description: Common repository conventions when no supported stack archetype is detected
+description: Common stack-neutral repository conventions for the user-selected common template
 globs: **/*
 alwaysApply: false
 ---

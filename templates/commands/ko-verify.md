@@ -16,9 +16,9 @@ Continue through all steps even if earlier steps find issues — the goal is to 
 
 Used by the `--fast` feature profile or on request. Run only: Step 1 (scope), Step 1.5 (capability matrix + baseline — still required, it's what keeps lean results honest), type check, and the test suites covering the changed feature. Report results in chat — no QA report file, no Storybook audit, no browser check. The recommendation is capped at **"Lean verification passed — manual QA required before merge"**; lean mode can never output "Ready for code review."
 
-## Step 1: Detect Repository Context and Scope
+## Step 1: Detect Archetype and Scope
 
-1. Read `AGENTS.md` and list `.cursor/rules/`: installed archetype rules add stack-specific guidance; `common.mdc` marks the common fallback. A stack pack is optional, never a prerequisite for verification.
+1. List `.cursor/rules/`: `nestjs-graphql.mdc` → nestjs-graphql · `fe-nx.mdc` → fe-nx · `e2e-playwright.mdc` → e2e-playwright (if installed — ko-qa-kit, not this kit) · `design-system.mdc` → design-system · none → generic.
 
 2. Determine what to verify:
    - If specs exist in `.cursor/specs/`, list files with unchecked items. If multiple, ask the user to pick. If one, use it.
@@ -33,11 +33,19 @@ Gates must reflect what THIS repo is actually wired for, and failures must be se
 
 ### Capability detection
 
-Use the first verified command source: `.cursor/env-recipe.md`, `AGENTS.md`/contributor docs, CI configuration (`.github/workflows/`, `.buildkite/`, `.gitlab-ci.yml`), then native manifests and task files: `package.json` scripts plus `nx.json`/`project.json`; `pyproject.toml`; `go.mod`; `pom.xml` or `build.gradle`; `Cargo.toml`; `Makefile`, `justfile`, and other repo-owned build files.
+Read `.cursor/env-recipe.md` if present (written by the `env-preflight` skill) and use its verified commands. In an Nx monorepo, prefer `pnpm nx affected -t lint test build typecheck` scoped to the change. Then build the matrix from `package.json` (scripts + devDependencies) and `nx.json`/`project.json`:
 
-For Node repositories, use the declared package manager and, in Nx, configured affected/target mechanisms. For every other repository, use the exact native commands. Never invent a command or substitute a preferred tool for the repo's declared one.
+| Capability | Detect via | If absent |
+|------------|-----------|-----------|
+| Lint | `scripts.lint` / nx lint target | N/A — not configured |
+| Type check | `tsconfig.json` present | N/A |
+| Build | `scripts.build` / nx build target | N/A |
+| Unit tests | `scripts.test` / jest / vitest | N/A (repo-health: no test runner) |
+| axe a11y | `jest-axe` / `vitest-axe` / `@axe-core/*` in devDeps | N/A (repo-health: add jest-axe) |
+| Storybook | `.storybook/` or `@storybook/*` | N/A |
+| Playwright | `@playwright/test` in devDeps | N/A (e2e gate skipped) |
 
-Build the matrix and N/A policy per `.cursor/skills/workflow-refs/references/verify-archetype-tests.md`. N/A gates are Repo Health items, not failures; only configured-and-failing gates block.
+**N/A is not FAIL.** A gate with no backing tooling is reported as `N/A — not configured`, listed under **Repo Health** in the report with suggested setup, and never blocks the feature recommendation. Only configured-and-failing gates block.
 
 ### Base-branch baseline
 
@@ -50,20 +58,23 @@ Shortcut: if a gate passes on HEAD, skip its baseline run. Cache baseline result
 
 ## Step 2: Lint, Type Check, Build
 
-Run the project's configured lint, type-check, and build commands from the capability matrix to catch errors before testing. For Nx, use its affected/target mechanism when configured; for other repositories, use the exact commands discovered from AGENTS.md, the env recipe, CI configuration, or native build files. Gates with no backing tooling are `N/A`, not run.
+Run the project's lint, type-check, and build commands (per the capability matrix and env recipe) to catch type errors, formatting issues, and build failures before testing.
+
+In an Nx repo: `pnpm nx affected -t lint typecheck build`. Otherwise run the `package.json` scripts (`lint`, `tsc --noEmit`, `build`). Gates with no backing tooling are `N/A`, not run.
 
 Apply the Step 1.5 baseline to any failures — only failures introduced by this work are blocking; they must be fixed before tests can be trusted.
 
 ## Step 3: Test Coverage Verification
 
-Check that the implementation has appropriate tests at each configured level. What "appropriate" means depends on the changed surface and existing project conventions. Discover the test runner and commands from the capability matrix, not from an assumed language or framework.
+Check that the implementation has appropriate tests at each level. What "appropriate" means depends
+on the archetype. Discover the test runner from `package.json` `scripts.test` or the Nx target.
 
-Follow the applicable installed-pack checks or common fallback, plus the coverage report format, in
+Follow the per-archetype check tables and coverage report format in
 `.cursor/skills/workflow-refs/references/verify-archetype-tests.md`.
 
-## Step 4: Accessibility Audit (UI Changes Only)
+## Step 4: Accessibility Audit (Frontend Archetypes Only)
 
-Run this step only when the changed files include a user-facing UI surface. Otherwise record `N/A — no UI surface changed`. Do not infer UI applicability from an archetype name alone.
+Skip this step for nestjs-graphql, e2e-playwright, and generic.
 
 Activate the `wcag-2.2-aa` skill and audit all changed/new components. If the skill is not available,
 use the fallback code-review checklist in
@@ -75,20 +86,22 @@ use the fallback code-review checklist in
 
 3. **Report** findings by severity (critical / serious / moderate) with WCAG criterion references.
 
-## Step 5: Storybook Verification (When Configured)
+## Step 5: Storybook Verification (design-system / fe-nx with Storybook)
 
-Check whether Storybook is installed: look for `.storybook/` or `@storybook/*` in the project's dependencies. If not configured, record `N/A` and skip this step regardless of archetype.
+Skip for nestjs-graphql, e2e-playwright, and generic.
+
+First, check whether Storybook is installed: look for `.storybook/` or `@storybook/*` in devDependencies. If not configured, note it in the report and skip this step.
 
 1. Check that new/changed components have `.stories.tsx` files
 2. Verify stories cover meaningful states (Default, Loading, Error, Disabled, Empty)
 3. If Storybook is running, check the a11y addon tab for violations
 4. Report missing or incomplete stories
 
-## Step 6: Browser / Live Verification (Runnable UI Changes Only)
+## Step 6: Browser / Live Verification (Frontend Archetypes Only)
 
-Skip with `N/A` when the change has no browser-rendered surface. For UI changes, use the runnable dev server and browser tooling discovered in the capability matrix; do not require a particular frontend archetype.
+Skip this step for `nestjs-graphql` and `generic`.
 
-**Preflight first:** confirm a dev server is runnable from the repo's documented/configured command and its port is free. No runnable server → record the skip and move on; don't fight the environment.
+**Preflight first:** confirm a dev server is runnable — `package.json` `scripts.dev`/`scripts.start` (or the Nx serve target) exists and its port is free. No runnable server → record the skip and move on; don't fight the environment.
 
 Then follow the tier procedure (Playwright MCP when configured, fallback otherwise) and skip
 conditions in `.cursor/skills/workflow-refs/references/verify-browser-tiers.md`.
@@ -120,7 +133,7 @@ Only **introduced** failures count against the feature. `N/A` gates and `PRE-EXI
 |-----------|----------------|
 | All configured checks PASS or pre-existing-only, browser verification PASS | "Ready for code review" (note Repo Health items) |
 | Browser verification FAIL | "Address browser issues before review" |
-| Browser verification SKIPPED (non-UI change) | "Ready for code review" if other checks pass |
+| Browser verification SKIPPED (non-UI archetype) | "Ready for code review" if other checks pass |
 | Browser verification SKIPPED (no runner) | "Manual browser testing required before review" |
 | Any check has introduced failures | "Address N issues before review" with the specific introduced issues listed |
 

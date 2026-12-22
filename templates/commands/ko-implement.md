@@ -37,7 +37,7 @@ Pick up where a previous session left off by finding and executing an unfinished
 
 8. **Update checkboxes** — mark verified-complete tasks as `- [x]` in the spec file before starting execution.
 
-9. **Run the environment preflight.** Activate the `env-preflight` skill if available: verify the repo-declared runtime and tool versions, dependency manager, and configured test, type-check, and build commands. Write the working recipe to `.cursor/env-recipe.md` (skip if a current recipe already exists). Report any unfixable toolchain failure to the user now, before execution starts. *(If the skill is not installed, run a quick manual check of the repo's install/build/test commands or their native equivalents.)*
+9. **Run the environment preflight.** Activate the `env-preflight` skill if available: verify node vs `engines`/`.nvmrc`, package manager, test runner, type check, and build all execute, and write the working recipe to `.cursor/env-recipe.md` (skip if a current recipe already exists). Report any unfixable toolchain failure to the user now, before execution starts. *(If the skill is not installed, do a quick manual check that install/build/test run.)*
 
 10. **Ask the user how to execute the remaining tasks.** Do not pick for them. Present the two options:
 
