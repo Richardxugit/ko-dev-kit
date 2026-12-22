@@ -5,16 +5,16 @@ A NestJS CLI monorepo exposing a federated GraphQL API through Apollo Federation
 <!-- run /ko-onboard to fill in repo specifics -->
 
 ## Stack
-- **Runtime:** repo-declared Node.js runtime (`package.json` `engines` / `.nvmrc`)
-- **Framework:** NestJS CLI monorepo managed by `nest-cli.json`; use the installed version from `package.json`
+- **Runtime:** Node.js 20 (LTS)
+- **Framework:** NestJS 10 (CLI monorepo, managed by `nest-cli.json`)
 - **API:** GraphQL via Apollo Federation (code-first, `autoSchemaFile`)
 - **Schema approach:** Code-first — SDL auto-generated from decorators. 100% code-first, NO `.graphql` files.
 - **Validation:** `class-validator` + `class-transformer` via global `ValidationPipe`
 - **Config:** `registerAs('scope', usingEnv(...))` — fail-fast on missing env vars
 - **Auth:** Two-tier — anonymous Commercetools token (encrypted cookie) + Auth0 JWT (JWKS)
 - **Data stores:** DynamoDB (primary), Redis/Valkey (cache), Elasticsearch 7.x (geo/search), PostgreSQL (orders), Kafka (events)
-- **Workers:** AWS Lambda (Serverless Framework/CDK where configured) with `wrapLambda()`; runtime and architecture come from each worker's config
-- **Package manager:** pnpm
+- **Workers:** AWS Lambda (Serverless Framework v3, arm64, Node 20) with `wrapLambda()` pattern
+- **Package manager:** yarn
 - **Tests:** Jest 30 (SWC) + Pact 13 (contract)
 - **CI:** Buildkite
 
@@ -48,31 +48,31 @@ nest-cli.json      # NestJS monorepo config (projects)
 ## Key commands
 ```bash
 # Install
-pnpm install
+yarn
 
 # Start all services (watch mode)
-pnpm start:dev
+node scripts/start-dev.js
 
 # Start a single service
-pnpm start:dev <app-name>
+yarn start:dev <app-name>
 
 # Build a service
-pnpm exec nest build <app-name>
+nest build <app-name>
 
 # Test
-pnpm test                              # unit tests
-APP_NAME=<name> pnpm test:cov          # coverage for one app/worker
+yarn test                     # unit tests
+APP_NAME=<name> yarn test:cov # coverage for one app/worker
 
 # Lint
-pnpm lint
+yarn lint
 
 # Encrypted env
-pnpm decrypt-env                       # decrypt .env.secret
-pnpm encrypt-env                       # re-encrypt
+yarn decrypt-env              # decrypt .env.secret
+yarn encrypt-env              # re-encrypt
 
 # Apollo Federation
-pnpm graphql:dev:sync                  # local schema development sync
-pnpm graphql:publish                   # rover schema publish
+yarn graphql:check            # rover schema check
+yarn graphql:publish          # rover schema publish
 ```
 <!-- run /ko-onboard to confirm available scripts -->
 

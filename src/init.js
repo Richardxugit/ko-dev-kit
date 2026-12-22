@@ -18,6 +18,7 @@ export const ARCHETYPE_LABELS = {
   'design-system': 'Design System (Storybook + Material UI)',
   'nextjs-app': 'Standalone Next.js App',
   'react-app': 'Standalone React App (Vite/CRA/SPA)',
+  common: 'Common (no supported archetype detected)',
 };
 
 const describeArchetypes = (archetypes) =>
@@ -51,7 +52,8 @@ export async function runInit(projectDir, options = {}) {
         if (reasons[a]) console.log(chalk.dim(`    ${a}: ${reasons[a].join(', ')}`));
       }
     } else {
-      console.log(chalk.dim('  No stack pack detected — installing the universal AI-DLC core.'));
+      archetypes = ['common'];
+      console.log(chalk.dim('  No supported archetype detected — using the common template.'));
     }
   }
 

@@ -9,8 +9,8 @@ describe('detectArchetype', () => {
   beforeEach(async () => { tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'devkit-detect-')); });
   afterEach(async () => { await fs.remove(tmpDir); });
 
-  it('exposes exactly the 5 dev archetypes', () => {
-    expect(ARCHETYPES).toEqual(['nestjs-graphql', 'design-system', 'fe-nx', 'nextjs-app', 'react-app']);
+  it('exposes the 5 detectable archetypes plus the common fallback', () => {
+    expect(ARCHETYPES).toEqual(['nestjs-graphql', 'design-system', 'fe-nx', 'nextjs-app', 'react-app', 'common']);
   });
 
   it('detects nestjs-graphql from @nestjs/core + nest-cli.json', async () => {

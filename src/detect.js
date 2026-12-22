@@ -4,7 +4,7 @@ import path from 'path';
 
 // Priority order — also the order rules/AGENTS.md/mcp variants resolve in when
 // a repo matches multiple archetypes (e.g. an FE+BE monorepo).
-export const ARCHETYPES = ['nestjs-graphql', 'design-system', 'fe-nx', 'nextjs-app', 'react-app'];
+export const ARCHETYPES = ['nestjs-graphql', 'design-system', 'fe-nx', 'nextjs-app', 'react-app', 'common'];
 
 /**
  * Detect ALL archetypes a repo matches, with the evidence for each.

@@ -30,8 +30,8 @@ const FIXTURES = [
       'package.json': { dependencies: { '@mui/material': '^6.0.0' }, devDependencies: { '@storybook/react': '^10.0.0' } },
       '.storybook/main.ts': 'export default {};\n',
     },
-    expect: ['.cursor/rules/design-system.mdc', '.cursor/commands/ko-ds-component.md', '.cursor/commands/ko-feature.md'],
-    reject: ['.cursor/commands/ko-svc-lib.md'],
+    expect: ['.cursor/rules/design-system.mdc', '.cursor/commands/ko-ds-component.md'],
+    reject: ['.cursor/commands/ko-feature.md', '.cursor/commands/ko-spike.md', '.cursor/commands/ko-implement.md', '.cursor/commands/ko-svc-lib.md', '.cursor/rules/common.mdc'],
   },
   {
     name: 'nextjs-app',
@@ -62,9 +62,9 @@ const FIXTURES = [
     reject: ['.cursor/commands/ko-ds-component.md'],
   },
   {
-    name: 'universal',
-    files: { 'pyproject.toml': '[project]\nname = "universal-fixture"\n' },
-    expect: ['AGENTS.md'],
+    name: 'common',
+    files: { 'pyproject.toml': '[project]\nname = "common-fixture"\n' },
+    expect: ['AGENTS.md', '.cursor/rules/common.mdc', '.cursor/commands/ko-feature.md', '.cursor/commands/ko-spike.md', '.cursor/commands/ko-implement.md'],
     reject: [
       '.cursor/rules/fe-nx.mdc',
       '.cursor/rules/nestjs-graphql.mdc',
@@ -78,11 +78,9 @@ const FIXTURES = [
 // Manual-tier commands must never be auto-installed, in any fixture.
 const MANUAL = ['ko-new-command', 'ko-knowledge-gen', 'ko-release-verify', 'ko-session-metrics'];
 
-// The complete AI-DLC core is automatic for every repository, with or without a stack pack.
+// Shared commands retain main's archetype gates; the three feature commands are
+// asserted separately for common and rejected for design-system above.
 const ALWAYS = [
-  '.cursor/commands/ko-feature.md',
-  '.cursor/commands/ko-spike.md',
-  '.cursor/commands/ko-implement.md',
   '.cursor/commands/ko-bugfix.md',
   '.cursor/commands/ko-test.md',
   '.cursor/commands/ko-verify.md',
@@ -131,11 +129,16 @@ for (const fixture of FIXTURES) {
       failures++;
       console.error(`  ✗ ${fixture.name}: beforeSubmitPrompt is not wired to .cursor/hooks/session-ledger.cjs`);
     }
-    if (fixture.name === 'universal') {
+    if (fixture.name === 'common') {
       const mcp = await fs.readJson(path.join(dir, '.cursor/mcp.json'));
       if (Object.keys(mcp.mcpServers ?? {}).length !== 0) {
         failures++;
-        console.error('  ✗ universal: stack-specific MCP servers were installed');
+        console.error('  ✗ common: stack-specific MCP servers were installed');
+      }
+      const manifest = await fs.readJson(path.join(dir, '.cursor/.ko-dev-kit-manifest.json'));
+      if (JSON.stringify(manifest.archetypes) !== JSON.stringify(['common'])) {
+        failures++;
+        console.error(`  ✗ common: unexpected manifest archetypes ${JSON.stringify(manifest.archetypes)}`);
       }
     }
     console.log(`  ✓ ${fixture.name}`);

@@ -2,10 +2,9 @@
 import path from 'path';
 import * as engine from './scaffold-core/index.js';
 
-// Every dev-kit archetype (fe-nx, nestjs-graphql, design-system) is exactly
-// what used to be GENERIC_ARCHETYPES — so a resource unlisted here is
-// installed for all 3, matching the old "generic dev-workflow" behavior
-// without needing to enumerate it.
+// A resource unlisted here is installed for every target. Keep the existing
+// archetype gates unchanged; common is an explicit fallback target, not a
+// resource layer added to recognized repositories.
 export const ARCHETYPE_RESOURCES = {
   rules: {
     'fe-nx': ['fe-nx'],
@@ -13,6 +12,7 @@ export const ARCHETYPE_RESOURCES = {
     'design-system': ['design-system'],
     'nextjs-app': ['nextjs-app'],
     'react-app': ['react-app'],
+    common: ['common'],
   },
   agents: {
     'frontend-developer': ['fe-nx', 'nextjs-app', 'react-app'],
@@ -25,6 +25,9 @@ export const ARCHETYPE_RESOURCES = {
     'ko-svc-lambda': ['nestjs-graphql'],
     'ko-svc-nest-app': ['nestjs-graphql'],
     'ko-svc-lib': ['nestjs-graphql'],
+    'ko-feature': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app', 'common'],
+    'ko-spike': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app', 'common'],
+    'ko-implement': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app', 'common'],
   },
   skills: {
     'nx-monorepo': ['fe-nx'],

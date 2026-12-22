@@ -1,6 +1,6 @@
-# Project Context: Universal project
+# Project Context: Common project
 
-This repository has the universal AI-DLC core installed. No stack-specific pack was detected, so every project fact below must come from repository evidence rather than assumptions.
+This repository uses the common AI-DLC template because no supported stack-specific archetype was detected. Every project fact below must come from repository evidence rather than assumptions.
 
 <!-- run /ko-onboard to replace placeholders with verified repository details -->
 

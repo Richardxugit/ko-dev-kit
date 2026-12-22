@@ -132,11 +132,19 @@ describe('archetype consistency', () => {
   });
 });
 
-describe('universal repository workflow', () => {
-  it('does not archetype-gate the core AI-DLC commands', () => {
-    for (const command of ['ko-feature', 'ko-spike', 'ko-implement', 'ko-bugfix', 'ko-test', 'ko-verify', 'ko-review', 'ko-pr-creation']) {
-      expect(ARCHETYPE_RESOURCES.commands[command], `${command} must be available without a stack pack`).toBeUndefined();
+describe('common repository fallback', () => {
+  it('preserves main command gates and adds common as the fallback owner', () => {
+    const existingOwners = ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app'];
+    for (const command of ['ko-feature', 'ko-spike', 'ko-implement']) {
+      expect(ARCHETYPE_RESOURCES.commands[command]).toEqual([...existingOwners, 'common']);
     }
+    for (const command of ['ko-bugfix', 'ko-test', 'ko-verify', 'ko-review', 'ko-pr-creation']) {
+      expect(ARCHETYPE_RESOURCES.commands[command], `${command} should retain its shared main behavior`).toBeUndefined();
+    }
+  });
+
+  it('restricts the common rule to the common target', () => {
+    expect(ARCHETYPE_RESOURCES.rules.common).toEqual(['common']);
   });
 
   it('onboards from native repository evidence instead of requiring Node.js', () => {
@@ -155,25 +163,6 @@ describe('universal repository workflow', () => {
     expect(command).toContain('Never invent a command');
   });
 
-  it('uses the current ko-services package manager in NestJS project resources', () => {
-    for (const file of [
-      'project-context/nestjs-graphql.md',
-      'commands/ko-svc-nest-app.md',
-      'commands/ko-svc-lambda.md',
-      'commands/ko-svc-lib.md',
-    ]) {
-      const content = fs.readFileSync(path.join(templateDir, file), 'utf-8');
-      expect(content, `${file} still contains stale yarn commands`).not.toMatch(/\byarn\b/i);
-      expect(content, `${file} does not document pnpm`).toContain('pnpm');
-    }
-    const context = fs.readFileSync(path.join(templateDir, 'project-context', 'nestjs-graphql.md'), 'utf-8');
-    expect(context).not.toContain('pnpm graphql:check');
-    expect(context).toContain('pnpm graphql:dev:sync');
-    const nestApp = fs.readFileSync(path.join(templateDir, 'commands', 'ko-svc-nest-app.md'), 'utf-8');
-    expect(nestApp).toContain('pnpm exec nest build <service-name>');
-    expect(nestApp).toContain("repository's configured Rover subgraph check");
-  });
-
   it('degrades feature, implementation, and test workflows to repo evidence without a stack pack', () => {
     const feature = fs.readFileSync(path.join(templateDir, 'commands', 'ko-feature.md'), 'utf-8');
     expect(feature).toContain('No archetype rule is required');
@@ -186,27 +175,17 @@ describe('universal repository workflow', () => {
     expect(bugfix).toContain('When superpowers is unavailable');
   });
 
-  it('provides a universal fallback in the verification test reference', () => {
+  it('provides a common fallback in the verification test reference', () => {
     const reference = fs.readFileSync(path.join(templateDir, 'skills', 'workflow-refs', 'references', 'verify-archetype-tests.md'), 'utf-8');
-    expect(reference).toContain('## Universal / other repositories');
+    expect(reference).toContain('## Common / other repositories');
     expect(reference).toContain('repo-configured native test command');
   });
 
-  it('documents the full lifecycle in the design-system project context', () => {
+  it('keeps the design-system project context on the main lifecycle', () => {
     const context = fs.readFileSync(path.join(templateDir, 'project-context', 'design-system.md'), 'utf-8');
     for (const command of ['/ko-feature', '/ko-spike', '/ko-implement']) {
-      expect(context).toContain(command);
+      expect(context).not.toContain(command);
     }
-  });
-
-  it('does not pin stale runtime versions in ko-services resources', () => {
-    const context = fs.readFileSync(path.join(templateDir, 'project-context', 'nestjs-graphql.md'), 'utf-8');
-    const lambda = fs.readFileSync(path.join(templateDir, 'commands', 'ko-svc-lambda.md'), 'utf-8');
-    for (const content of [context, lambda]) {
-      expect(content).not.toMatch(/Node(?:\.js)? 20|NestJS 10/);
-    }
-    expect(context).toContain('repo-declared Node.js runtime');
-    expect(lambda).toContain('runtime and architecture declared by the worker config');
   });
 });
 

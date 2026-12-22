@@ -30,12 +30,12 @@ Read the `serverless-nestjs` skill first. Follow `.cursor/rules/nestjs-graphql.m
      ```
    - `worker.module.ts` — NestJS module importing required libs (`ConfigModule`, domain libs).
    - `worker.service.ts` — `@Injectable()` service with the processing logic.
-   - `serverless.yml` — Serverless Framework config; use the runtime and architecture declared by the worker config (or match the nearest worker for a new config), plus handler path, trigger event source, IAM permissions, and environment variables via SSM.
+   - `serverless.yml` — Serverless Framework v3 config (runtime: nodejs20.x, architecture: arm64, handler path, trigger event source, IAM permissions, environment variables via SSM).
 4. Create test files:
    - `handler.spec.ts` — unit test mocking the NestJS context and event payload.
    - `worker.service.spec.ts` — service unit test with mocked dependencies.
 5. Wire SSM Parameter Store references in `serverless.yml` `environment:` section for any secrets. Never hardcode values.
 6. Add IAM permissions in `serverless.yml` scoped to minimum required (specific DynamoDB table ARN, specific SQS queue ARN, etc.).
 7. If the worker consumes from a queue/stream, configure `batchSize`, `maximumRetryAttempts`, and DLQ settings.
-8. Run `pnpm lint workers/<worker-name>` and verify tests pass with `pnpm test --testPathPattern=workers/<worker-name>`.
+8. Run `yarn lint` and verify tests pass with `yarn test -- --testPathPattern=workers/<worker-name>`.
 9. Document the worker's purpose and trigger in a JSDoc comment at the top of `handler.ts`.

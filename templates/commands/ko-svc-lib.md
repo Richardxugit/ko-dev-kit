@@ -132,8 +132,8 @@ describe('LibNameService', () => {
 ## 8. Verify
 
 ```bash
-pnpm test --testPathPattern=libs/<lib-name>
-pnpm lint libs/<lib-name>
+yarn test libs/<lib-name>
+yarn lint
 ```
 
 ## 9. Report

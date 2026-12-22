@@ -216,20 +216,30 @@ describe('scaffoldProject', () => {
     expect(install.created).toContain('.cursor/commands/ko-release-verify.md');
   });
 
-  it.each([[], ['design-system']])('installs the complete AI-DLC core for targets: %j', async (targets) => {
-    await scaffoldProject(tmpDir, targets, templateDir);
+  it('installs the complete AI-DLC workflow for the common target', async () => {
+    await scaffoldProject(tmpDir, ['common'], templateDir);
     for (const command of ['ko-feature', 'ko-spike', 'ko-implement', 'ko-bugfix', 'ko-test', 'ko-verify', 'ko-review', 'ko-pr-creation']) {
       expect(await fs.pathExists(path.join(tmpDir, '.cursor/commands', `${command}.md`)), command).toBe(true);
     }
+    expect(await fs.pathExists(path.join(tmpDir, '.cursor/rules/common.mdc'))).toBe(true);
+    expect(await fs.readFile(path.join(tmpDir, 'AGENTS.md'), 'utf-8')).toContain('Common project');
   });
 
-  it('writes a universal AGENTS.md when no stack pack is detected', async () => {
+  it('keeps design-system on the existing main command set', async () => {
+    await scaffoldProject(tmpDir, ['design-system'], templateDir);
+    expect(await fs.pathExists(path.join(tmpDir, '.cursor/commands/ko-ds-component.md'))).toBe(true);
+    for (const command of ['ko-feature', 'ko-spike', 'ko-implement']) {
+      expect(await fs.pathExists(path.join(tmpDir, '.cursor/commands', `${command}.md`)), command).toBe(false);
+    }
+    expect(await fs.pathExists(path.join(tmpDir, '.cursor/rules/common.mdc'))).toBe(false);
+  });
+
+  it('does not infer the common target from an empty engine target', async () => {
     await scaffoldProject(tmpDir, [], templateDir);
-    const agents = await fs.readFile(path.join(tmpDir, 'AGENTS.md'), 'utf-8');
-    expect(agents).toContain('Universal project');
-    expect(agents).toContain('/ko-feature');
-    expect(agents).toContain('/ko-spike');
-    expect(agents).toContain('/ko-pr-creation');
-    expect(agents).toContain('/ko-onboard');
+    expect(await fs.pathExists(path.join(tmpDir, 'AGENTS.md'))).toBe(false);
+    expect(await fs.pathExists(path.join(tmpDir, '.cursor/rules/common.mdc'))).toBe(false);
+    for (const command of ['ko-feature', 'ko-spike', 'ko-implement']) {
+      expect(await fs.pathExists(path.join(tmpDir, '.cursor/commands', `${command}.md`)), command).toBe(false);
+    }
   });
 });

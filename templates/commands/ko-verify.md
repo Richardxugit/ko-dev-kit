@@ -18,7 +18,7 @@ Used by the `--fast` feature profile or on request. Run only: Step 1 (scope), St
 
 ## Step 1: Detect Repository Context and Scope
 
-1. Read `AGENTS.md` and list `.cursor/rules/`: installed archetype rules add stack-specific guidance; no archetype rule means the universal core. A stack pack is optional, never a prerequisite for verification.
+1. Read `AGENTS.md` and list `.cursor/rules/`: installed archetype rules add stack-specific guidance; `common.mdc` marks the common fallback. A stack pack is optional, never a prerequisite for verification.
 
 2. Determine what to verify:
    - If specs exist in `.cursor/specs/`, list files with unchecked items. If multiple, ask the user to pick. If one, use it.
@@ -37,7 +37,7 @@ Use the first verified command source: `.cursor/env-recipe.md`, `AGENTS.md`/cont
 
 For Node repositories, use the declared package manager and, in Nx, configured affected/target mechanisms. For every other repository, use the exact native commands. Never invent a command or substitute a preferred tool for the repo's declared one.
 
-Build the matrix and N/A policy per `.cursor/skills/workflow-refs/references/verify-capabilities.md`. N/A gates are Repo Health items, not failures; only configured-and-failing gates block.
+Build the matrix and N/A policy per `.cursor/skills/workflow-refs/references/verify-archetype-tests.md`. N/A gates are Repo Health items, not failures; only configured-and-failing gates block.
 
 ### Base-branch baseline
 
@@ -58,7 +58,7 @@ Apply the Step 1.5 baseline to any failures — only failures introduced by this
 
 Check that the implementation has appropriate tests at each configured level. What "appropriate" means depends on the changed surface and existing project conventions. Discover the test runner and commands from the capability matrix, not from an assumed language or framework.
 
-Follow the applicable installed-pack checks or universal fallback, plus the coverage report format, in
+Follow the applicable installed-pack checks or common fallback, plus the coverage report format, in
 `.cursor/skills/workflow-refs/references/verify-archetype-tests.md`.
 
 ## Step 4: Accessibility Audit (UI Changes Only)

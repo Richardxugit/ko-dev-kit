@@ -1,0 +1,13 @@
+---
+description: Common repository conventions when no supported stack archetype is detected
+globs: **/*
+alwaysApply: false
+---
+
+# Common Repository Rules
+
+- Discover languages, frameworks, runtimes, and tools from native manifests, source, tests, and CI; do not assume Node.js or TypeScript.
+- Treat `AGENTS.md` and repository-owned scripts as the source of truth for commands. Never substitute a package manager or test runner without evidence.
+- Match existing layout, naming, test placement, and error-handling conventions. Reuse local modules before introducing dependencies or abstractions.
+- Run the applicable repository-owned build, lint, type-check, and test gates. Report unavailable capabilities as N/A rather than inventing commands.
+- Add stack-specific guidance only after repository evidence establishes that stack.
