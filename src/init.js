@@ -18,6 +18,7 @@ export const ARCHETYPE_LABELS = {
   'design-system': 'Design System (Storybook + Material UI)',
   'nextjs-app': 'Standalone Next.js App',
   'react-app': 'Standalone React App (Vite/CRA/SPA)',
+  common: 'Common (stack-neutral workflow for any repository)',
 };
 
 const describeArchetypes = (archetypes) =>

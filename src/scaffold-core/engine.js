@@ -20,6 +20,14 @@ export function getCommandEntries(templateDir) {
     }));
 }
 
+const resolveTemplateFile = (templateDir, overlayDir, relPath) => {
+  if (overlayDir) {
+    const candidate = path.join(overlayDir, relPath);
+    if (fs.pathExistsSync(candidate)) return candidate;
+  }
+  return path.join(templateDir, relPath);
+};
+
 const SKIP_PATTERNS = [
   '-workspace',    // eval workspace directories
   'evals.json',   // eval definitions (for kit contributors, not consumers)
@@ -29,7 +37,7 @@ const SKIP_PATTERNS = [
 ];
 
 export async function scaffoldProject(projectDir, archetype, templateDir, resourceMap, options = {}) {
-  const { overwrite = true, manifest = null, manualInstall = [] } = options;
+  const { overwrite = true, manifest = null, manualInstall = [], templateOverlayDir = null } = options;
   const created = [];
   const updated = [];
   const skipped = [];
@@ -43,11 +51,12 @@ export async function scaffoldProject(projectDir, archetype, templateDir, resour
     if (restrictions && !restrictions.some(r => targets.includes(r))) continue;
     const relPath = path.join('.cursor', 'commands', `${entry.name}.md`);
     const dest = path.join(projectDir, relPath);
+    const source = resolveTemplateFile(templateDir, templateOverlayDir, path.join('commands', `${entry.name}.md`));
     owned.push(relPath);
     if (overwrite) {
-      await copyOverwrite(entry.file, dest, relPath, created, updated);
+      await copyOverwrite(source, dest, relPath, created, updated);
     } else {
-      await copyIfNotExists(entry.file, dest, relPath, created, skipped);
+      await copyIfNotExists(source, dest, relPath, created, skipped);
     }
   }
 
@@ -64,11 +73,12 @@ export async function scaffoldProject(projectDir, archetype, templateDir, resour
       if (restrictions && !restrictions.some(r => targets.includes(r))) continue;
       const dest = path.join(projectDir, '.cursor', dir, rel);
       const relPath = path.join('.cursor', dir, rel);
+      const source = resolveTemplateFile(templateDir, templateOverlayDir, path.join(dir, rel));
       owned.push(relPath);
       if (overwrite) {
-        await copyOverwrite(file, dest, relPath, created, updated);
+        await copyOverwrite(source, dest, relPath, created, updated);
       } else {
-        await copyIfNotExists(file, dest, relPath, created, skipped);
+        await copyIfNotExists(source, dest, relPath, created, skipped);
       }
     }
   }
@@ -106,7 +116,7 @@ export async function scaffoldProject(projectDir, archetype, templateDir, resour
 
   if (targets.length === 1) {
     await copyIfNotExists(
-      path.join(templateDir, 'project-context', `${targets[0]}.md`),
+      resolveTemplateFile(templateDir, templateOverlayDir, path.join('project-context', `${targets[0]}.md`)),
       path.join(projectDir, 'AGENTS.md'),
       'AGENTS.md',
       created, skipped
@@ -250,7 +260,7 @@ export async function getMcpSuggestions(projectDir, archetypes, templateDir) {
 }
 
 export async function installResource(projectDir, type, name, templateDir, options = {}) {
-  const { overwrite = true } = options;
+  const { overwrite = true, templateOverlayDir = null } = options;
   const created = [];
   const updated = [];
   const skipped = [];
@@ -306,10 +316,11 @@ export async function installResource(projectDir, type, name, templateDir, optio
     }
     const dest = path.join(projectDir, '.cursor', 'commands', `${name}.md`);
     const relPath = path.join('.cursor', 'commands', `${name}.md`);
+    const source = resolveTemplateFile(templateDir, templateOverlayDir, path.join('commands', `${name}.md`));
     if (overwrite) {
-      await copyOverwrite(entry.file, dest, relPath, created, updated);
+      await copyOverwrite(source, dest, relPath, created, updated);
     } else {
-      await copyIfNotExists(entry.file, dest, relPath, created, skipped);
+      await copyIfNotExists(source, dest, relPath, created, skipped);
     }
     return { created, updated, skipped };
   }
@@ -335,17 +346,19 @@ export async function installResource(projectDir, type, name, templateDir, optio
       if (SKIP_PATTERNS.some(p => rel.includes(p))) continue;
       const fileDest = path.join(dest, rel);
       const fileRelPath = path.join(relPath, rel);
+      const source = resolveTemplateFile(templateDir, templateOverlayDir, path.join(dir, match.name, rel));
       if (overwrite) {
-        await copyOverwrite(file, fileDest, fileRelPath, created, updated);
+        await copyOverwrite(source, fileDest, fileRelPath, created, updated);
       } else {
-        await copyIfNotExists(file, fileDest, fileRelPath, created, skipped);
+        await copyIfNotExists(source, fileDest, fileRelPath, created, skipped);
       }
     }
   } else {
+    const source = resolveTemplateFile(templateDir, templateOverlayDir, path.join(dir, match.name));
     if (overwrite) {
-      await copyOverwrite(src, dest, relPath, created, updated);
+      await copyOverwrite(source, dest, relPath, created, updated);
     } else {
-      await copyIfNotExists(src, dest, relPath, created, skipped);
+      await copyIfNotExists(source, dest, relPath, created, skipped);
     }
   }
 

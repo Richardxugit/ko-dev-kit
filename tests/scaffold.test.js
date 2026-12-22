@@ -215,4 +215,64 @@ describe('scaffoldProject', () => {
     const install = await installResource(tmpDir, 'command', 'ko-release-verify', templateDir);
     expect(install.created).toContain('.cursor/commands/ko-release-verify.md');
   });
+
+  it('installs the complete AI-DLC workflow for the common target', async () => {
+    await scaffoldProject(tmpDir, ['common'], templateDir);
+    for (const command of ['ko-feature', 'ko-spike', 'ko-implement', 'ko-bugfix', 'ko-test', 'ko-verify', 'ko-review', 'ko-pr-creation']) {
+      expect(await fs.pathExists(path.join(tmpDir, '.cursor/commands', `${command}.md`)), command).toBe(true);
+    }
+    expect(await fs.pathExists(path.join(tmpDir, '.cursor/rules/common.mdc'))).toBe(true);
+    expect(await fs.readFile(path.join(tmpDir, 'AGENTS.md'), 'utf-8')).toContain('Common project');
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-bugfix.md'), 'utf-8')).toContain('Detect Repository Context');
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-feature.md'), 'utf-8')).toContain('Detect Repository Context');
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/skills/workflow-refs/references/verify-archetype-tests.md'), 'utf-8')).toContain('## Common / other repositories');
+    // Overlay misses fall back to the unchanged shared template.
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-review.md'), 'utf-8'))
+      .toBe(await fs.readFile(path.join(templateDir, 'commands/ko-review.md'), 'utf-8'));
+  });
+
+  it('keeps existing archetype workflow content on main while common uses its own templates', async () => {
+    await scaffoldProject(tmpDir, ['nestjs-graphql'], templateDir);
+    const bugfix = await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-bugfix.md'), 'utf-8');
+    const feature = await fs.readFile(path.join(tmpDir, '.cursor/commands/ko-feature.md'), 'utf-8');
+    const verifyRef = await fs.readFile(path.join(tmpDir, '.cursor/skills/workflow-refs/references/verify-archetype-tests.md'), 'utf-8');
+    expect(bugfix).toContain('## Step 1: Detect Archetype & Load Context');
+    expect(bugfix).not.toContain('Detect Repository Context');
+    expect(feature).toContain('## Step 1: Detect Archetype');
+    expect(feature).not.toContain('Detect Repository Context');
+    expect(verifyRef).not.toContain('## Common / other repositories');
+  });
+
+  it('uses the common overlay when reinstalling a command for a common project', async () => {
+    const { installResource } = await import('../src/scaffold.js');
+    const result = await scaffoldProject(tmpDir, ['common'], templateDir);
+    await writeManifest(tmpDir, MANIFEST, { kitVersion: '0.1.0', archetypes: ['common'], files: result.owned });
+    const commandPath = path.join(tmpDir, '.cursor/commands/ko-bugfix.md');
+    await fs.remove(commandPath);
+
+    await installResource(tmpDir, 'command', 'ko-bugfix', templateDir);
+    expect(await fs.readFile(commandPath, 'utf-8')).toContain('Detect Repository Context');
+
+    await installResource(tmpDir, 'skill', 'workflow-refs', templateDir);
+    expect(await fs.readFile(path.join(tmpDir, '.cursor/skills/workflow-refs/references/verify-archetype-tests.md'), 'utf-8'))
+      .toContain('## Common / other repositories');
+  });
+
+  it('keeps design-system on the existing main command set', async () => {
+    await scaffoldProject(tmpDir, ['design-system'], templateDir);
+    expect(await fs.pathExists(path.join(tmpDir, '.cursor/commands/ko-ds-component.md'))).toBe(true);
+    for (const command of ['ko-feature', 'ko-spike', 'ko-implement']) {
+      expect(await fs.pathExists(path.join(tmpDir, '.cursor/commands', `${command}.md`)), command).toBe(false);
+    }
+    expect(await fs.pathExists(path.join(tmpDir, '.cursor/rules/common.mdc'))).toBe(false);
+  });
+
+  it('does not infer the common target from an empty engine target', async () => {
+    await scaffoldProject(tmpDir, [], templateDir);
+    expect(await fs.pathExists(path.join(tmpDir, 'AGENTS.md'))).toBe(false);
+    expect(await fs.pathExists(path.join(tmpDir, '.cursor/rules/common.mdc'))).toBe(false);
+    for (const command of ['ko-feature', 'ko-spike', 'ko-implement']) {
+      expect(await fs.pathExists(path.join(tmpDir, '.cursor/commands', `${command}.md`)), command).toBe(false);
+    }
+  });
 });

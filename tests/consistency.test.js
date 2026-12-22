@@ -8,6 +8,7 @@ import { ARCHETYPE_RESOURCES, getCommandEntries, MANUAL_INSTALL_COMMANDS } from 
 import { parseFrontmatter } from '../src/scaffold-core/index.js';
 
 const templateDir = path.resolve('templates');
+const commonTemplateDir = path.join(templateDir, 'overlays', 'common');
 
 function archetypesFor(dir, name) {
   return ARCHETYPE_RESOURCES[dir]?.[name] ?? ARCHETYPES;
@@ -128,6 +129,81 @@ describe('archetype consistency', () => {
     for (const archetype of ARCHETYPES) {
       expect(fs.pathExistsSync(path.join(templateDir, 'rules', `${archetype}.mdc`))).toBe(true);
       expect(fs.pathExistsSync(path.join(templateDir, 'project-context', `${archetype}.md`))).toBe(true);
+    }
+  });
+});
+
+describe('common repository template option', () => {
+  it('uses only overlays for files shipped in the base template tree', () => {
+    const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const file = path.join(dir, entry.name);
+      return entry.isDirectory() ? walk(file) : [file];
+    });
+    for (const file of walk(commonTemplateDir)) {
+      const rel = path.relative(commonTemplateDir, file);
+      expect(fs.pathExistsSync(path.join(templateDir, rel)), `orphan common overlay: ${rel}`).toBe(true);
+    }
+  });
+
+  it('keeps common command overrides within the invocation budget', () => {
+    for (const name of fs.readdirSync(path.join(commonTemplateDir, 'commands'))) {
+      const content = fs.readFileSync(path.join(commonTemplateDir, 'commands', name), 'utf-8');
+      expect(content.length, `common override ${name} exceeds 9000 chars`).toBeLessThanOrEqual(9000);
+    }
+  });
+
+  it('preserves main command gates and adds common as an optional owner', () => {
+    const existingOwners = ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app'];
+    for (const command of ['ko-feature', 'ko-spike', 'ko-implement']) {
+      expect(ARCHETYPE_RESOURCES.commands[command]).toEqual([...existingOwners, 'common']);
+    }
+    for (const command of ['ko-bugfix', 'ko-test', 'ko-verify', 'ko-review', 'ko-pr-creation']) {
+      expect(ARCHETYPE_RESOURCES.commands[command], `${command} should retain its shared main behavior`).toBeUndefined();
+    }
+  });
+
+  it('restricts the common rule to the common target', () => {
+    expect(ARCHETYPE_RESOURCES.rules.common).toEqual(['common']);
+  });
+
+  it('onboards from native repository evidence instead of requiring Node.js', () => {
+    const command = fs.readFileSync(path.join(commonTemplateDir, 'commands', 'ko-onboard.md'), 'utf-8');
+    for (const evidence of ['pyproject.toml', 'go.mod', 'pom.xml', 'build.gradle', 'Cargo.toml', 'cdk.json']) {
+      expect(command, `ko-onboard missing native evidence ${evidence}`).toContain(evidence);
+    }
+    expect(command).toContain('Do not assume Node.js');
+  });
+
+  it('verifies repo-owned gates for both Node and non-Node projects', () => {
+    const command = fs.readFileSync(path.join(commonTemplateDir, 'commands', 'ko-verify.md'), 'utf-8');
+    for (const evidence of ['AGENTS.md', 'CI configuration', 'pyproject.toml', 'go.mod', 'pom.xml', 'build.gradle', 'Cargo.toml']) {
+      expect(command, `ko-verify missing capability source ${evidence}`).toContain(evidence);
+    }
+    expect(command).toContain('Never invent a command');
+  });
+
+  it('degrades feature, implementation, and test workflows to repo evidence without a stack pack', () => {
+    const feature = fs.readFileSync(path.join(commonTemplateDir, 'commands', 'ko-feature.md'), 'utf-8');
+    expect(feature).toContain('No archetype rule is required');
+    const implement = fs.readFileSync(path.join(commonTemplateDir, 'commands', 'ko-implement.md'), 'utf-8');
+    expect(implement).toContain('repo-declared runtime');
+    const test = fs.readFileSync(path.join(commonTemplateDir, 'commands', 'ko-test.md'), 'utf-8');
+    expect(test).toContain("repo's existing test framework");
+    const bugfix = fs.readFileSync(path.join(commonTemplateDir, 'commands', 'ko-bugfix.md'), 'utf-8');
+    expect(bugfix).toContain('No archetype rule is required');
+    expect(bugfix).toContain('When superpowers is unavailable');
+  });
+
+  it('provides a common fallback in the verification test reference', () => {
+    const reference = fs.readFileSync(path.join(commonTemplateDir, 'skills', 'workflow-refs', 'references', 'verify-archetype-tests.md'), 'utf-8');
+    expect(reference).toContain('## Common / other repositories');
+    expect(reference).toContain('repo-configured native test command');
+  });
+
+  it('keeps the design-system project context on the main lifecycle', () => {
+    const context = fs.readFileSync(path.join(templateDir, 'project-context', 'design-system.md'), 'utf-8');
+    for (const command of ['/ko-feature', '/ko-spike', '/ko-implement']) {
+      expect(context).not.toContain(command);
     }
   });
 });

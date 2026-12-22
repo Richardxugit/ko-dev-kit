@@ -2,10 +2,9 @@
 import path from 'path';
 import * as engine from './scaffold-core/index.js';
 
-// Every dev-kit archetype (fe-nx, nestjs-graphql, design-system) is exactly
-// what used to be GENERIC_ARCHETYPES — so a resource unlisted here is
-// installed for all 3, matching the old "generic dev-workflow" behavior
-// without needing to enumerate it.
+// A resource unlisted here is installed for every target. Keep the existing
+// archetype gates unchanged; common is a user-selected template option, not a
+// resource layer added to recognized repositories.
 export const ARCHETYPE_RESOURCES = {
   rules: {
     'fe-nx': ['fe-nx'],
@@ -13,6 +12,7 @@ export const ARCHETYPE_RESOURCES = {
     'design-system': ['design-system'],
     'nextjs-app': ['nextjs-app'],
     'react-app': ['react-app'],
+    common: ['common'],
   },
   agents: {
     'frontend-developer': ['fe-nx', 'nextjs-app', 'react-app'],
@@ -25,10 +25,9 @@ export const ARCHETYPE_RESOURCES = {
     'ko-svc-lambda': ['nestjs-graphql'],
     'ko-svc-nest-app': ['nestjs-graphql'],
     'ko-svc-lib': ['nestjs-graphql'],
-    // Excluded from design-system too (overkill for component-focused workflow):
-    'ko-feature': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app'],
-    'ko-spike': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app'],
-    'ko-implement': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app'],
+    'ko-feature': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app', 'common'],
+    'ko-spike': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app', 'common'],
+    'ko-implement': ['fe-nx', 'nestjs-graphql', 'nextjs-app', 'react-app', 'common'],
   },
   skills: {
     'nx-monorepo': ['fe-nx'],
@@ -55,13 +54,31 @@ export const MANUAL_INSTALL_COMMANDS = ['ko-new-command', 'ko-knowledge-gen', 'k
 
 export const getCommandEntries = (templateDir) => engine.getCommandEntries(templateDir);
 
+const templateOverlayFor = (archetype, templateDir) => {
+  const targets = archetype == null ? [] : [archetype].flat();
+  return targets.includes('common') ? path.join(templateDir, 'overlays', 'common') : null;
+};
+
 export const scaffoldProject = (projectDir, archetype, templateDir, options) =>
-  engine.scaffoldProject(projectDir, archetype, templateDir, ARCHETYPE_RESOURCES, { ...options, manualInstall: MANUAL_INSTALL_COMMANDS });
+  engine.scaffoldProject(projectDir, archetype, templateDir, ARCHETYPE_RESOURCES, {
+    ...options,
+    manualInstall: MANUAL_INSTALL_COMMANDS,
+    templateOverlayDir: templateOverlayFor(archetype, templateDir),
+  });
 
 export const pruneProject = (projectDir, archetype, templateDir) =>
   engine.pruneProject(projectDir, archetype, templateDir, ARCHETYPE_RESOURCES);
 
-export const { installResource, listAvailableResources, getMcpSuggestions } = engine;
+export const installResource = async (projectDir, type, name, templateDir, options = {}) => {
+  const manifest = await engine.readManifest(projectDir, MANIFEST_REL_PATH);
+  const archetypes = manifest?.archetypes ?? (manifest?.archetype ? [manifest.archetype] : []);
+  return engine.installResource(projectDir, type, name, templateDir, {
+    ...options,
+    templateOverlayDir: templateOverlayFor(archetypes, templateDir),
+  });
+};
+
+export const { listAvailableResources, getMcpSuggestions } = engine;
 
 export const uninstallResource = (projectDir, type, name, templateDir) =>
   engine.uninstallResource(projectDir, type, name, templateDir, MANIFEST_REL_PATH);

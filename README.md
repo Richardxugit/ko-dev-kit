@@ -5,11 +5,10 @@ detects the repo's archetype and installs matching Cursor resources — slash co
 subagents, a rule, an `AGENTS.md`, a privacy hook, and MCP/CLI config — into the project's
 `.cursor/` (plus a root `AGENTS.md`).
 
-Covers five engineering archetypes: `fe-nx`, `nestjs-graphql`, `design-system`, `nextjs-app`, `react-app`. Behavior —
-detection, manifest tracking, pruning, exports — is driven by the scaffolding engine at
+Covers five detectable engineering archetypes — `fe-nx`, `nestjs-graphql`, `design-system`, `nextjs-app`, `react-app` — plus a user-selectable `common` template. Behavior — detection, manifest tracking, pruning, exports — is driven by the scaffolding engine at
 `src/scaffold-core/`.
 
-Built for Kmart/Target AU monorepos but generic enough for any TypeScript project.
+Built for Kmart/Target AU monorepos; the common template also supports repositories using other languages and toolchains.
 
 ## Archetypes
 
@@ -20,6 +19,7 @@ Built for Kmart/Target AU monorepos but generic enough for any TypeScript projec
 | `design-system` | **Storybook 10 + MUI v6** multi-brand component library | `@mui/material` + a `@storybook/*` dependency **plus** a `.storybook/` dir |
 | `nextjs-app` | Standalone **Next.js** app | `next` dependency or `next.config.*` (not an Nx workspace) |
 | `react-app` | Standalone **React** app (Vite/CRA/SPA) | `react` dependency, no `next` / Nx / design-system signals |
+| `common` | Stack-neutral AI-DLC workflow and repository-discovery template | Not auto-detected; available in the selection list and via explicit override |
 
 A repo can match **multiple archetypes** — an FE+BE monorepo with both `nx.json` and
 `nest-cli.json` gets `fe-nx` + `nestjs-graphql`; a React + Nest full-stack repo gets
@@ -53,6 +53,10 @@ ko-dev-kit list                               # list available resources
 ko-dev-kit export <command-name> [-o dir] [--plugin]   # export a command + dependencies as a portable bundle
 ko-dev-kit export-plugin [-n name] [-c cmd,cmd] [-d desc]   # mint a custom Cursor plugin from chosen commands
 ```
+
+`init` retains the existing interaction. Detected archetypes are shown for confirmation. If none is detected — or the detection is rejected — the selection list contains all five existing archetypes plus `common`. Nothing is auto-selected in this fallback list: choose the stack you intend to use, choose `common`, or submit no selection to cancel. This lets a new, empty repository select its future stack before any stack manifests exist.
+
+The common option uses stack-neutral command and verification templates under `templates/overlays/common/`. Existing archetypes continue to use the unchanged shared templates.
 
 `init` records what it installed in `.cursor/.ko-dev-kit-manifest.json` (kit version, archetype,
 file hashes). Re-running `init` uses it to remove files an older kit version shipped that the
@@ -165,6 +169,7 @@ kit-managed files in place. Pass `--no-overwrite` to skip existing files entirel
 | `design-system` | `design-system.mdc` | `storybook`, `mui-theming`, `component-api-design`, `multi-brand-theming`, `wcag-2.2-aa` | `ko-ds-component` | `design-system-engineer` |
 | `nextjs-app` | `nextjs-app.mdc` | `ts-react-patterns`, `nextjs-app-router`, `nextjs-pages-router`, `wcag-2.2-aa` | — | `frontend-developer` |
 | `react-app` | `react-app.mdc` | `ts-react-patterns`, `wcag-2.2-aa` | — | `frontend-developer` |
+| `common` | `common.mdc` | shared workflow references with common-specific verification guidance | shared commands, including `ko-feature`, `ko-spike`, `ko-implement` | — |
 
 ## Lifecycle
 
